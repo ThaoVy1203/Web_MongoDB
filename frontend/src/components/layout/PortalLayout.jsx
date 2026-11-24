@@ -1,5 +1,5 @@
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { LogOut, Menu, X } from "lucide-react";
+import { LogOut, MapPin, Menu, QrCode, ShieldCheck, X } from "lucide-react";
 import { useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
@@ -30,64 +30,80 @@ export const PortalLayout = () => {
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-[#1D1D1F]">
-      {/* Apple-Minimalist Frosted Top Bar — seamless with full-bleed hero on / */}
+      {/* Apple-Minimalist Frosted Top Bar */}
       <header
         className={`sticky top-0 z-40 backdrop-blur-xl no-print transition-colors ${
           isLanding
             ? "bg-[#F6F7F9]/85 border-b border-transparent"
-            : "bg-white/80 border-b border-black/[0.06]"
+            : "bg-white/85 border-b border-black/[0.06]"
         }`}
       >
         <div
-          className={`mx-auto px-6 sm:px-10 h-16 flex items-center justify-between gap-6 ${
-            isLanding ? "max-w-[1380px]" : "max-w-[1180px]"
+          className={`mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4 ${
+            isLanding ? "max-w-[1380px]" : "max-w-[1200px]"
           }`}
         >
-          {/* Clean Wordmark */}
-          <Link
-            to="/"
-            className="font-display font-semibold text-[15px] tracking-[-0.02em] text-[#1D1D1F] shrink-0"
-          >
-            WarrantyOps
+          {/* Brand Wordmark + Shield */}
+          <Link to="/" className="flex items-center gap-2.5 shrink-0 group">
+            <span className="w-8 h-8 rounded-xl bg-[#1D1D1F] text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
+              <ShieldCheck className="w-4 h-4" />
+            </span>
+            <div className="leading-tight">
+              <div className="font-display font-semibold text-[15px] tracking-[-0.02em] text-[#1D1D1F]">
+                WarrantyOps
+              </div>
+              <div className="text-[10px] font-medium text-[#6E6E73] hidden sm:block">
+                Digital Vault &amp; GPS RMA
+              </div>
+            </div>
           </Link>
 
-          {/* Calm Centered Nav — Apple clarity */}
-          <nav className="hidden lg:flex items-center gap-8">
+          {/* Centered Pill Navigation */}
+          <nav className="hidden lg:flex items-center gap-1 p-1 rounded-full bg-black/[0.04]">
             {navItems.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
                 end={item.end}
                 className={({ isActive }) =>
-                  `text-[13px] transition-colors ${
+                  `px-3.5 py-1.5 rounded-full text-[13px] transition-all ${
                     isActive
-                      ? "text-[#1D1D1F] font-semibold"
-                      : "text-[#6E6E73] hover:text-[#1D1D1F] font-normal"
+                      ? "bg-[#1D1D1F] text-white font-semibold shadow-2xs"
+                      : "text-[#6E6E73] hover:text-[#1D1D1F] font-medium"
                   }`
                 }
               >
                 {item.label}
               </NavLink>
             ))}
+          </nav>
+
+          {/* Right Action Pills + Mobile Toggle */}
+          <div className="flex items-center gap-2 shrink-0">
+            <Link
+              to="/lookup"
+              className="hidden xl:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#F5F5F7] hover:bg-[#EAEAEF] text-[12px] font-medium text-[#1D1D1F] transition-colors"
+            >
+              <QrCode className="w-3.5 h-3.5 text-[#0284C7]" />
+              <span>Tra cứu QR</span>
+            </Link>
+
             <Link
               to="/admin"
-              className="text-[13px] text-[#6E6E73] hover:text-[#1D1D1F] font-normal transition-colors"
+              className="hidden md:inline-flex items-center px-3.5 py-1.5 rounded-full border border-black/[0.08] hover:border-[#1D1D1F] text-[12px] font-medium text-[#1D1D1F] transition-colors"
             >
               {isAdmin ? "Quản trị" : "Admin"}
             </Link>
-          </nav>
 
-          {/* Right Action Pill + Mobile Toggle */}
-          <div className="flex items-center gap-2.5 shrink-0">
             <div className="hidden sm:flex items-center gap-2">
               {user ? (
                 <>
                   <Link
                     to="/home"
-                    className="editorial-pill-btn inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#F5F5F7] hover:bg-[#EAEAEF] text-[13px] font-medium text-[#1D1D1F]"
+                    className="editorial-pill-btn inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#F5F5F7] hover:bg-[#EAEAEF] text-[12px] font-medium text-[#1D1D1F]"
                   >
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                    <span className="max-w-[130px] truncate">{user.fullname}</span>
+                    <span className="max-w-[120px] truncate">{user.fullname}</span>
                   </Link>
                   <button
                     type="button"
@@ -101,7 +117,7 @@ export const PortalLayout = () => {
               ) : (
                 <Link
                   to="/auth"
-                  className="editorial-pill-btn inline-flex items-center justify-center px-5 py-2 rounded-full bg-[#1D1D1F] hover:bg-black text-white text-[13px] font-medium"
+                  className="editorial-pill-btn inline-flex items-center justify-center px-4 py-1.5 rounded-full bg-[#1D1D1F] hover:bg-black text-white text-[12px] font-semibold"
                 >
                   Đăng nhập
                 </Link>
@@ -122,7 +138,7 @@ export const PortalLayout = () => {
 
         {/* Mobile Drawer */}
         {mobileOpen && (
-          <div className="lg:hidden border-t border-black/[0.06] bg-white px-6 py-5 space-y-1">
+          <div className="lg:hidden border-t border-black/[0.06] bg-white px-5 py-4 space-y-1">
             {navItems.map((item) => (
               <NavLink
                 key={item.to}
@@ -132,21 +148,21 @@ export const PortalLayout = () => {
                 className={({ isActive }) =>
                   `block px-4 py-2.5 rounded-xl text-sm ${
                     isActive
-                      ? "bg-[#F5F5F7] text-[#1D1D1F] font-semibold"
-                      : "text-[#6E6E73] hover:text-[#1D1D1F]"
+                      ? "bg-[#1D1D1F] text-white font-semibold"
+                      : "text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-[#F5F5F7]"
                   }`
                 }
               >
                 {item.label}
               </NavLink>
             ))}
-            <div className="pt-4 mt-3 border-t border-black/[0.06] flex items-center justify-between gap-3">
+            <div className="pt-3 mt-3 border-t border-black/[0.06] flex items-center justify-between gap-3">
               <Link
                 to="/admin"
                 onClick={() => setMobileOpen(false)}
                 className="text-sm font-medium text-[#6E6E73] hover:text-[#1D1D1F] px-4 py-2"
               >
-                Quản trị
+                Cổng Quản trị
               </Link>
               {user ? (
                 <button
@@ -170,31 +186,35 @@ export const PortalLayout = () => {
         )}
       </header>
 
-      {/* Main Content — Landing gets full-bleed Apple bands, inner app pages get generous centered canvas */}
+      {/* Main Content */}
       <main
         className={
           isLanding
             ? "flex-1 w-full"
-            : "flex-1 w-full max-w-[1180px] mx-auto px-6 sm:px-8 py-10 sm:py-14"
+            : "flex-1 w-full max-w-[1200px] mx-auto px-5 sm:px-8 py-8 sm:py-12"
         }
       >
         <Outlet />
       </main>
 
-      {/* Quiet Apple-Style Footer */}
+      {/* Quiet Editorial Footer with 5 Authorized Stations Info */}
       <footer className="bg-[#F5F5F7] border-t border-black/[0.06] no-print">
-        <div className="max-w-[1180px] mx-auto px-6 sm:px-8 py-14">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-10 border-b border-black/[0.06]">
-            <div className="md:col-span-5 space-y-3">
-              <Link
-                to="/"
-                className="inline-block font-display font-semibold text-sm text-[#1D1D1F]"
-              >
-                WarrantyOps
+        <div className="max-w-[1200px] mx-auto px-5 sm:px-8 py-12">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pb-10 border-b border-black/[0.06]">
+            <div className="md:col-span-4 space-y-3">
+              <Link to="/" className="inline-flex items-center gap-2 font-display font-semibold text-sm text-[#1D1D1F]">
+                <span className="w-6 h-6 rounded-lg bg-[#1D1D1F] text-white flex items-center justify-center">
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                </span>
+                <span>WarrantyOps</span>
               </Link>
               <p className="text-[13px] text-[#6E6E73] leading-relaxed max-w-xs">
-                Lưu trữ chứng từ bảo hành số, tự động nhắc hạn và dẫn đường GPS tới trung tâm kỹ thuật gần nhất.
+                Lưu trữ chứng từ bảo hành số, tự động nhắc hạn sớm 30 ngày và định tuyến GPS tới trạm kỹ thuật ủy quyền gần nhất.
               </p>
+              <div className="inline-flex items-center gap-2 text-xs text-[#1D1D1F] font-medium pt-1">
+                <MapPin className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                <span>5 trạm ủy quyền: Hà Nội · Đà Nẵng · TP.HCM</span>
+              </div>
             </div>
 
             <div className="md:col-span-2 space-y-3">
@@ -219,7 +239,7 @@ export const PortalLayout = () => {
             </div>
 
             <div className="md:col-span-3 space-y-3">
-              <div className="text-xs font-semibold text-[#1D1D1F]">Dịch vụ</div>
+              <div className="text-xs font-semibold text-[#1D1D1F]">Dịch vụ khách hàng</div>
               <ul className="space-y-2.5 text-[13px] text-[#6E6E73]">
                 <li>
                   <Link to="/my-devices" className="hover:text-[#1D1D1F] transition-colors">
@@ -239,17 +259,15 @@ export const PortalLayout = () => {
               </ul>
             </div>
 
-            <div className="md:col-span-2 space-y-3">
-              <div className="text-xs font-semibold text-[#1D1D1F]">Hệ thống</div>
-              <ul className="space-y-2.5 text-[13px] text-[#6E6E73]">
-                <li>
-                  <Link to="/admin" className="hover:text-[#1D1D1F] transition-colors">
-                    Cổng Quản trị
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/auth" className="hover:text-[#1D1D1F] transition-colors">
-                    Tài khoản
+            <div className="md:col-span-3 space-y-3">
+              <div className="text-xs font-semibold text-[#1D1D1F]">Hệ thống &amp; Trạm kỹ thuật</div>
+              <ul className="space-y-2 text-[12.5px] text-[#6E6E73]">
+                <li>Hà Nội: Cầu Giấy &amp; Hai Bà Trưng</li>
+                <li>Đà Nẵng: Hải Châu Trung tâm</li>
+                <li>TP.HCM: Quận 1 &amp; Quận 7</li>
+                <li className="pt-1">
+                  <Link to="/admin" className="font-medium text-[#1D1D1F] hover:underline">
+                    Mở Bàn điều hành Quản trị →
                   </Link>
                 </li>
               </ul>

@@ -9,6 +9,8 @@ import {
   MapPin,
   Calendar,
   TrendingUp,
+  AlertTriangle,
+  Navigation,
 } from "lucide-react";
 import { analyticsApi, recordsApi } from "../../api/client";
 import { formatDateVN, getRecordStatusMeta, getTicketStatusMeta } from "../../utils/format";
@@ -223,24 +225,98 @@ export const HomePage = () => {
         </div>
       </div>
 
-      {/* 2. Ultra-Quiet 4-Metric Strip — Zero loud icon squares */}
+      {/* 2. Proactive Alert Bar for Expiring Warranties */}
+      {!loading && kpis.expiringCount > 0 && (
+        <div className="rounded-[22px] bg-amber-50/80 border border-amber-200/80 px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start sm:items-center gap-3">
+            <span className="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+              <AlertTriangle className="w-4 h-4" />
+            </span>
+            <div>
+              <div className="text-sm font-semibold text-[#1D1D1F]">
+                Phát hiện {kpis.expiringCount} thiết bị sắp hết hạn bảo hành trong 30 ngày tới
+              </div>
+              <p className="text-xs text-[#6E6E73] mt-0.5">
+                Kiểm tra máy miễn phí tại trạm ủy quyền hoặc gia hạn trực tuyến trước khi đáo hạn.
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                switchView("vault");
+                setRecordFilter("expiring");
+              }}
+              className="px-4 py-2 rounded-full bg-white border border-amber-200 hover:border-[#1D1D1F] text-xs font-semibold text-[#1D1D1F] transition-colors cursor-pointer"
+            >
+              Lọc máy sắp hạn
+            </button>
+            <button
+              type="button"
+              onClick={() => switchView("ai")}
+              className="editorial-pill-btn inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#1D1D1F] hover:bg-black text-white text-xs font-semibold cursor-pointer"
+            >
+              <Navigation className="w-3.5 h-3.5" />
+              <span>AI Định tuyến GPS</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* 3. Interactive 4-Metric Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
         {[
-          { label: "Hồ sơ chứng nhận", value: loading ? "—" : kpis.totalRecords, sub: "Đang lưu trữ" },
-          { label: "Sắp đáo hạn", value: loading ? "—" : kpis.expiringCount, sub: "Trong 30 ngày tới" },
-          { label: "Phiếu RMA đang mở", value: loading ? "—" : kpis.openTickets, sub: "Đang xử lý kỹ thuật" },
-          { label: "Đúng hạn SLA", value: `${kpis.slaRate}%`, sub: "Hiệu suất 5 trung tâm" },
+          {
+            label: "Hồ sơ chứng nhận",
+            value: loading ? "—" : kpis.totalRecords,
+            sub: "Xem tất cả hồ sơ →",
+            dot: "bg-[#1D1D1F]",
+            onClick: () => {
+              switchView("vault");
+              setRecordFilter("all");
+            },
+          },
+          {
+            label: "Sắp đáo hạn",
+            value: loading ? "—" : kpis.expiringCount,
+            sub: "Lọc nhóm ≤ 30 ngày →",
+            dot: "bg-amber-500",
+            onClick: () => {
+              switchView("vault");
+              setRecordFilter("expiring");
+            },
+          },
+          {
+            label: "Phiếu RMA đang mở",
+            value: loading ? "—" : kpis.openTickets,
+            sub: "Chuyển tới AI & GPS →",
+            dot: "bg-[#0284C7]",
+            onClick: () => switchView("ai"),
+          },
+          {
+            label: "Đúng hạn SLA",
+            value: `${kpis.slaRate}%`,
+            sub: "Xem bản tin cộng đồng →",
+            dot: "bg-emerald-500",
+            onClick: () => switchView("news"),
+          },
         ].map((stat) => (
-          <div
+          <button
             key={stat.label}
-            className="rounded-[22px] bg-[#F5F5F7] px-6 py-5 space-y-1.5"
+            type="button"
+            onClick={stat.onClick}
+            className="apple-card text-left rounded-[22px] bg-[#F5F5F7] hover:bg-[#EFEFF4] px-6 py-5 space-y-1.5 border border-black/[0.04] cursor-pointer"
           >
-            <div className="text-xs text-[#6E6E73]">{stat.label}</div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-[#6E6E73]">{stat.label}</span>
+              <span className={`w-2 h-2 rounded-full ${stat.dot}`} />
+            </div>
             <div className="font-display text-3xl font-semibold tracking-[-0.03em] text-[#1D1D1F] tabular-nums">
               {stat.value}
             </div>
-            <div className="text-xs text-[#86868B]">{stat.sub}</div>
-          </div>
+            <div className="text-xs text-[#6E6E73] font-medium">{stat.sub}</div>
+          </button>
         ))}
       </div>
 
@@ -368,7 +444,7 @@ export const HomePage = () => {
                         <div className="font-mono text-xs text-[#86868B]">{rec.serialNumber}</div>
                       </div>
 
-                      <div className="space-y-1.5 pt-2 text-xs text-[#6E6E73]">
+                      <div className="space-y-2 pt-2 text-xs text-[#6E6E73]">
                         <div className="flex items-center gap-2">
                           <Calendar className="w-3.5 h-3.5 text-[#86868B] shrink-0" />
                           <span>
@@ -381,24 +457,48 @@ export const HomePage = () => {
                             <span className="line-clamp-1">{rec.customerAddress}</span>
                           </div>
                         )}
+
+                        {/* Warranty Validity Progress Bar */}
+                        <div className="pt-1.5 space-y-1">
+                          <div className="flex items-center justify-between text-[11px] text-[#6E6E73]">
+                            <span>Thời hạn đã qua</span>
+                            <span className="font-mono font-semibold text-[#1D1D1F]">
+                              {rec.percentPassed ?? 0}%
+                            </span>
+                          </div>
+                          <div className="h-1.5 rounded-full bg-black/[0.08] overflow-hidden">
+                            <div
+                              className={`h-full rounded-full ${meta.barClass}`}
+                              style={{ width: `${Math.min(100, Math.max(2, rec.percentPassed ?? 0))}%` }}
+                            />
+                          </div>
+                        </div>
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between gap-2 pt-4 border-t border-black/[0.06]">
-                      <div className="flex items-center gap-1.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-4 border-t border-black/[0.06]">
+                      <div className="flex flex-wrap items-center gap-1.5">
                         <button
                           type="button"
                           onClick={() => setStudioRecord(rec)}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white hover:bg-[#1D1D1F] hover:text-white text-xs font-medium text-[#1D1D1F] transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white hover:bg-[#1D1D1F] hover:text-white text-xs font-medium text-[#1D1D1F] transition-colors cursor-pointer"
                         >
                           <QrCode className="w-3.5 h-3.5" />
                           <span>Thẻ QR</span>
                         </button>
+                        <Link
+                          to={`/submit-request?serial=${encodeURIComponent(rec.serialNumber)}`}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white hover:bg-[#1D1D1F] hover:text-white text-xs font-medium text-[#1D1D1F] transition-colors"
+                          title="Định tuyến GPS & gửi yêu cầu bảo hành"
+                        >
+                          <Navigation className="w-3.5 h-3.5 text-[#0284C7]" />
+                          <span>Định tuyến GPS</span>
+                        </Link>
                         <button
                           type="button"
                           onClick={() => openNewsroomForDevice(rec)}
                           title="Xem lỗi phổ biến & bài viết cộng đồng về dòng máy này"
-                          className="inline-flex items-center gap-1 px-3 py-2 rounded-full bg-white hover:bg-[#1D1D1F] hover:text-white text-xs font-medium text-[#6E6E73] transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white hover:bg-[#1D1D1F] hover:text-white text-xs font-medium text-[#6E6E73] transition-colors cursor-pointer"
                         >
                           <TrendingUp className="w-3.5 h-3.5" />
                           <span>Lỗi hay gặp</span>

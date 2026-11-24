@@ -149,15 +149,15 @@ export const TrackTicketPage = () => {
       {/* Header & Ticket Search / Switcher */}
       <div className="space-y-4">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0A0A0A]">
-              <Wrench className="w-4 h-4" />
+          <div className="space-y-1.5">
+            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1D1D1F]">
+              <Wrench className="w-4 h-4 text-[#0284C7]" />
               <span>Theo Dõi Tiến Độ Kỹ Thuật 6 Bước</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+            <h1 className="font-display text-3xl sm:text-4xl font-semibold text-[#1D1D1F] tracking-[-0.03em]">
               Tiến độ xử lý hồ sơ bảo hành
             </h1>
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-[#6E6E73]">
               Cập nhật minh bạch từng khâu chẩn đoán, xuất kho linh kiện và trao đổi trực tiếp với KTV.
             </p>
           </div>
@@ -243,7 +243,7 @@ export const TrackTicketPage = () => {
             <motion.div
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              className="rounded-3xl bg-white border border-slate-200/80 p-6 sm:p-7 space-y-5 shadow-[0_2px_10px_rgba(15,23,42,0.02)]"
+              className="rounded-[28px] bg-white border border-black/[0.08] p-6 sm:p-7 space-y-6 shadow-[0_4px_20px_rgba(15,23,42,0.03)]"
             >
               {/* Rejection Notice Banner */}
               {selected.status === "Từ chối bảo hành" && (
@@ -258,10 +258,10 @@ export const TrackTicketPage = () => {
                 </div>
               )}
 
-              <div className="flex flex-wrap items-start justify-between gap-4 pb-5 border-b border-slate-100">
-                <div className="space-y-1">
+              <div className="flex flex-wrap items-start justify-between gap-4 pb-5 border-b border-black/[0.06]">
+                <div className="space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-sm font-extrabold text-[#0A0A0A]">
+                    <span className="font-mono text-xs font-bold px-3 py-1 rounded-full bg-[#F5F5F7] text-[#1D1D1F]">
                       #{selected.warrantyCode}
                     </span>
                     <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold ${statusMeta.badgeClass}`}>
@@ -274,13 +274,13 @@ export const TrackTicketPage = () => {
                       </span>
                     )}
                   </div>
-                  <h2 className="text-lg sm:text-xl font-bold text-slate-900 pt-0.5">
+                  <h2 className="font-display text-xl sm:text-2xl font-semibold text-[#1D1D1F] pt-0.5">
                     {selected.productName}
                   </h2>
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#6E6E73]">
                     <Link
                       to={`/lookup?q=${encodeURIComponent(selected.productSerial)}`}
-                      className="font-mono text-[#0A0A0A] hover:underline inline-flex items-center gap-1"
+                      className="font-mono text-[#1D1D1F] hover:underline inline-flex items-center gap-1"
                     >
                       SN: {selected.productSerial}
                       <ExternalLink className="w-3 h-3" />
@@ -300,7 +300,7 @@ export const TrackTicketPage = () => {
                   <button
                     type="button"
                     onClick={() => setConfirmOpen(true)}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-colors cursor-pointer shadow-xs"
+                    className="editorial-pill-btn inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-colors cursor-pointer shadow-xs"
                   >
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     <span>Nghiệm thu &amp; Đánh giá</span>
@@ -308,19 +308,76 @@ export const TrackTicketPage = () => {
                 )}
               </div>
 
+              {/* Horizontal 6-Step Milestone Bar */}
+              {(selected.timelineSteps || []).length > 0 && (
+                <div className="p-4 sm:p-5 rounded-[22px] bg-[#F5F5F7] space-y-3">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-semibold text-[#1D1D1F]">Tổng quan tiến trình 6 bước</span>
+                    <span className="font-mono text-[11px] text-[#6E6E73]">
+                      Hoàn tất {(selected.timelineSteps || []).filter((s) => s.state === "completed").length}/
+                      {(selected.timelineSteps || []).length} khâu
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                    {(selected.timelineSteps || []).map((step) => {
+                      const isDone = step.state === "completed";
+                      const isActive = step.state === "active";
+                      return (
+                        <div key={step.step} className="space-y-1.5">
+                          <div
+                            className={`h-2 rounded-full transition-colors ${
+                              isDone
+                                ? "bg-emerald-500"
+                                : isActive
+                                  ? "bg-[#1D1D1F]"
+                                  : "bg-black/[0.08]"
+                            }`}
+                          />
+                          <div className="flex items-center gap-1 text-[10.5px] leading-tight">
+                            <span
+                              className={`font-mono font-bold ${
+                                isDone
+                                  ? "text-emerald-700"
+                                  : isActive
+                                    ? "text-[#1D1D1F]"
+                                    : "text-[#86868B]"
+                              }`}
+                            >
+                              {step.step}.
+                            </span>
+                            <span
+                              className={`truncate ${
+                                isActive
+                                  ? "font-semibold text-[#1D1D1F]"
+                                  : isDone
+                                    ? "font-medium text-[#1D1D1F]"
+                                    : "text-[#86868B]"
+                              }`}
+                              title={step.title}
+                            >
+                              {step.title}
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
               {/* Fault Description + Tech Note */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/60 space-y-1">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div className="p-4 rounded-2xl bg-[#F5F5F7] border border-black/[0.04] space-y-1">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-[#6E6E73]">
                     Mô tả sự cố tiếp nhận
                   </div>
-                  <p className="text-xs text-slate-700 leading-relaxed">{selected.issueDescription}</p>
+                  <p className="text-xs text-[#1D1D1F] leading-relaxed">{selected.issueDescription}</p>
                 </div>
-                <div className="p-4 rounded-2xl bg-[#F4F5F7] border border-neutral-200 space-y-1">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#0A0A0A]">
+                <div className="p-4 rounded-2xl bg-[#F5F5F7] border border-black/[0.08] space-y-1">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-[#1D1D1F]">
                     Kết luận kỹ thuật hiện tại
                   </div>
-                  <p className="text-xs text-slate-700 leading-relaxed">
+                  <p className="text-xs text-[#1D1D1F] leading-relaxed">
                     {selected.technicianNotes || "Đang chờ kỹ thuật viên cập nhật chẩn đoán."}
                   </p>
                 </div>
@@ -377,13 +434,13 @@ export const TrackTicketPage = () => {
             </motion.div>
 
             {/* Replacement Parts Card */}
-            <div className="rounded-3xl bg-white border border-slate-200/80 p-6 sm:p-7 space-y-4">
+            <div className="rounded-[28px] bg-white border border-black/[0.08] p-6 sm:p-7 space-y-4">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-                  <Cpu className="w-4 h-4 text-[#0A0A0A]" />
+                <div className="flex items-center gap-2 text-sm font-semibold text-[#1D1D1F]">
+                  <Cpu className="w-4 h-4 text-[#1D1D1F]" />
                   <span>Linh kiện xuất kho &amp; Chi phí dự kiến</span>
                 </div>
-                <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full">
+                <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full">
                   Tổng phí KH: {formatCurrencyVN(selected.repairCost)}
                 </span>
               </div>
@@ -393,25 +450,25 @@ export const TrackTicketPage = () => {
                   {selected.replacementParts.map((part, i) => (
                     <div
                       key={i}
-                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3.5 rounded-2xl bg-slate-50 border border-slate-100 text-xs"
+                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3.5 rounded-2xl bg-[#F5F5F7] border border-black/[0.04] text-xs"
                     >
                       <div>
-                        <div className="font-bold text-slate-800">
+                        <div className="font-semibold text-[#1D1D1F]">
                           {part.partName}{" "}
-                          <span className="font-mono text-[#0A0A0A]">({part.partCode})</span>
+                          <span className="font-mono text-[#6E6E73]">({part.partCode})</span>
                         </div>
-                        <div className="text-slate-500 mt-0.5">
+                        <div className="text-[#6E6E73] mt-0.5">
                           {part.warehouseLocation} · {part.coveragePolicy}
                         </div>
                       </div>
-                      <div className="font-bold text-slate-900">
+                      <div className="font-bold text-[#1D1D1F] tabular-nums">
                         {formatCurrencyVN(part.customerPrice)}
                       </div>
                     </div>
                   ))}
                 </div>
               ) : (
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-[#86868B]">
                   Chưa phát sinh thay thế linh kiện phần cứng trên phiếu này.
                 </p>
               )}
@@ -420,44 +477,44 @@ export const TrackTicketPage = () => {
 
           {/* Right: Specialist Info + Live Chat */}
           <div className="lg:col-span-5 space-y-6">
-            <div className="rounded-3xl bg-white border border-slate-200/80 p-6 space-y-4">
+            <div className="rounded-[28px] bg-white border border-black/[0.08] p-6 space-y-4">
               <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-2xl bg-[#F4F5F7] text-[#0A0A0A] flex items-center justify-center shrink-0">
+                <div className="w-11 h-11 rounded-2xl bg-[#F5F5F7] text-[#1D1D1F] flex items-center justify-center shrink-0">
                   <UserCheck className="w-5 h-5" />
                 </div>
                 <div>
-                  <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-[#86868B]">
                     Kỹ thuật viên phụ trách
                   </div>
-                  <div className="text-sm font-bold text-slate-900">
+                  <div className="text-sm font-semibold text-[#1D1D1F]">
                     {selected.assignedTechnician?.name || "Đang phân công"}{" "}
                     {selected.assignedTechnician?.level ? `(${selected.assignedTechnician.level})` : ""}
                   </div>
-                  <div className="text-xs text-slate-500">
+                  <div className="text-xs text-[#6E6E73]">
                     {selected.assignedBranch?.name || "Trung tâm WarrantyOps"}
                   </div>
                 </div>
               </div>
-              <div className="text-xs text-slate-500 pt-2 border-t border-slate-100 flex items-start gap-2">
+              <div className="text-xs text-[#6E6E73] pt-2 border-t border-black/[0.06] flex items-start gap-2">
                 <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                 <span>Địa chỉ trạm: {selected.assignedBranch?.address || "Đang cập nhật"}</span>
               </div>
             </div>
 
             {/* Live Chat Box */}
-            <div className="rounded-3xl bg-white border border-slate-200/80 overflow-hidden flex flex-col h-[460px]">
-              <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+            <div className="rounded-[28px] bg-white border border-black/[0.08] overflow-hidden flex flex-col h-[460px]">
+              <div className="px-6 py-4 border-b border-black/[0.06] flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <MessageSquare className="w-4 h-4 text-[#0A0A0A]" />
-                  <h3 className="text-sm font-bold text-slate-900">Trao đổi trực tiếp trên phiếu</h3>
+                  <MessageSquare className="w-4 h-4 text-[#1D1D1F]" />
+                  <h3 className="text-sm font-semibold text-[#1D1D1F]">Trao đổi trực tiếp trên phiếu</h3>
                 </div>
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-400">
-                  <span className={`w-2 h-2 rounded-full ${isClosed ? "bg-slate-300" : "bg-emerald-500"}`} />
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#6E6E73]">
+                  <span className={`w-2 h-2 rounded-full ${isClosed ? "bg-neutral-300" : "bg-emerald-500"}`} />
                   {isClosed ? "Đã đóng" : "Trực tuyến"}
                 </span>
               </div>
 
-              <div className="flex-1 p-5 overflow-y-auto space-y-3 bg-slate-50/50">
+              <div className="flex-1 p-5 overflow-y-auto space-y-3 bg-[#F5F5F7]/60">
                 {(selected.messages || []).length === 0 ? (
                   <div className="h-full flex items-center justify-center text-xs text-slate-400 text-center px-6">
                     Chưa có tin nhắn trao đổi nào. Hãy nhắn câu hỏi để kỹ thuật viên phụ trách hỗ trợ ngay.

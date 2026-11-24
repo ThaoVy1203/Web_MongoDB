@@ -151,15 +151,15 @@ export const MyDevicesPage = () => {
     <div className="space-y-8">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0A0A0A]">
-            <ShieldCheck className="w-4 h-4" />
+        <div className="space-y-1.5">
+          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1D1D1F]">
+            <ShieldCheck className="w-4 h-4 text-emerald-600" />
             <span>Sổ Lưu Trữ Tài Sản &amp; Giấy Bảo Hành</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+          <h1 className="font-display text-3xl sm:text-4xl font-semibold text-[#1D1D1F] tracking-[-0.03em]">
             Thiết bị &amp; Chứng nhận của tôi
           </h1>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-[#6E6E73]">
             {user
               ? `Đang hiển thị sổ chứng nhận của ${user.fullname} (${user.customerCode || user.email}).`
               : "Quản lý tập trung toàn bộ thời hạn bảo hành, gia hạn trực tuyến và tải thẻ QR xác thực."}
@@ -169,15 +169,76 @@ export const MyDevicesPage = () => {
         <button
           type="button"
           onClick={() => setRegisterOpen(true)}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-[#0A0A0A] hover:bg-neutral-800 text-white text-sm font-semibold shadow-xs transition-colors cursor-pointer self-start"
+          className="editorial-pill-btn inline-flex items-center gap-2 px-5 py-3 rounded-full bg-[#1D1D1F] hover:bg-black text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer self-start"
         >
           <Plus className="w-4 h-4" />
           <span>Kích hoạt Serial mới</span>
         </button>
       </div>
 
+      {/* Interactive 4 Asset Stat Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {[
+          {
+            id: "all",
+            label: "Tổng thiết bị",
+            count: counts.all || 0,
+            sub: "Toàn bộ chứng nhận",
+            dot: "bg-[#1D1D1F]",
+          },
+          {
+            id: "active",
+            label: "Còn hiệu lực",
+            count: counts.active || 0,
+            sub: "Đang được bảo vệ",
+            dot: "bg-emerald-500",
+          },
+          {
+            id: "expiring",
+            label: "Sắp đáo hạn ≤ 30 ngày",
+            count: counts.expiring || 0,
+            sub: "Nên kiểm tra hoặc gia hạn",
+            dot: "bg-amber-500",
+          },
+          {
+            id: "expired",
+            label: "Đã hết hạn",
+            count: (counts.expired || 0) + (counts.rejected || 0),
+            sub: "Hết hạn hoặc thu hồi",
+            dot: "bg-neutral-400",
+          },
+        ].map((card) => {
+          const isActive = status === card.id;
+          return (
+            <button
+              key={card.id}
+              type="button"
+              onClick={() => setStatus(card.id)}
+              className={`apple-card text-left rounded-[22px] p-5 space-y-1.5 border transition-all cursor-pointer ${
+                isActive
+                  ? "bg-[#1D1D1F] text-white border-[#1D1D1F] shadow-sm"
+                  : "bg-[#F5F5F7] text-[#1D1D1F] border-black/[0.04] hover:bg-[#EFEFF4]"
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className={`text-xs font-medium ${isActive ? "text-[#A1A1A6]" : "text-[#6E6E73]"}`}>
+                  {card.label}
+                </span>
+                <span className={`w-2 h-2 rounded-full ${card.dot}`} />
+              </div>
+              <div className="font-display text-3xl font-semibold tracking-[-0.03em] tabular-nums">
+                {loading ? "—" : card.count}
+              </div>
+              <div className={`text-[11px] ${isActive ? "text-[#A1A1A6]" : "text-[#86868B]"}`}>
+                {card.sub}
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
       {/* Filter & Search Bar */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200/80">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-[#F5F5F7] p-3.5 rounded-[22px]">
         <div className="flex flex-wrap gap-1.5">
           {[
             { id: "all", label: `Tất cả (${counts.all || 0})` },
@@ -190,10 +251,10 @@ export const MyDevicesPage = () => {
               key={tab.id}
               type="button"
               onClick={() => setStatus(tab.id)}
-              className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+              className={`px-4 py-2 rounded-full text-xs font-semibold transition-all cursor-pointer ${
                 status === tab.id
-                  ? "bg-slate-900 text-white"
-                  : "text-slate-600 hover:bg-slate-100"
+                  ? "bg-[#1D1D1F] text-white"
+                  : "text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-white/60"
               }`}
             >
               {tab.label}
@@ -202,13 +263,13 @@ export const MyDevicesPage = () => {
         </div>
 
         <div className="relative w-full md:w-72">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[#86868B] absolute left-4 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Tìm theo tên máy, Serial, mã WB..."
-            className="w-full pl-10 pr-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs focus:bg-white focus:outline-none focus:border-[#0A0A0A]"
+            className="w-full pl-10 pr-4 py-2 rounded-full bg-white border border-black/[0.06] text-xs text-[#1D1D1F] focus:outline-none focus:border-[#1D1D1F]"
           />
         </div>
       </div>
@@ -241,9 +302,9 @@ export const MyDevicesPage = () => {
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: idx * 0.04 }}
-                className="flex flex-col rounded-3xl bg-white border border-slate-200/80 overflow-hidden shadow-[0_2px_10px_rgba(15,23,42,0.02)] hover:border-neutral-300 transition-all"
+                className="apple-card flex flex-col rounded-[26px] bg-white border border-black/[0.08] overflow-hidden shadow-[0_2px_12px_rgba(15,23,42,0.03)] hover:border-black/20 transition-all"
               >
-                <div className="relative h-44 bg-slate-100 overflow-hidden">
+                <div className="apple-photo-wrap relative h-44 bg-[#F5F5F7]">
                   <img
                     src={rec.image}
                     alt={rec.productName}
@@ -254,13 +315,13 @@ export const MyDevicesPage = () => {
                   />
                   <div className="absolute top-3 left-3">
                     <span
-                      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold backdrop-blur-md bg-white/95 ${meta.badgeClass}`}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold backdrop-blur-md bg-white/95 text-[#1D1D1F] shadow-2xs`}
                     >
                       <span className={`w-1.5 h-1.5 rounded-full ${meta.dotClass}`} />
                       {meta.label}
                     </span>
                   </div>
-                  <div className="absolute bottom-3 right-3 px-2.5 py-1 rounded-lg bg-slate-900/75 backdrop-blur text-white font-mono text-[11px] font-semibold">
+                  <div className="absolute bottom-3 right-3 px-2.5 py-1 rounded-full bg-[#1D1D1F]/80 backdrop-blur text-white font-mono text-[11px] font-semibold">
                     {rec.wbCode}
                   </div>
                 </div>
@@ -268,27 +329,27 @@ export const MyDevicesPage = () => {
                 <div className="p-6 flex-1 flex flex-col justify-between space-y-5">
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-mono font-semibold text-[#0A0A0A]">
+                      <span className="text-[11px] font-mono font-semibold text-[#6E6E73]">
                         SN: {rec.serialNumber}
                       </span>
                       <Link
                         to={`/lookup?q=${encodeURIComponent(rec.serialNumber)}`}
-                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400 hover:text-[#0A0A0A]"
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#1D1D1F] hover:underline"
                         title="Xem chi tiết chứng nhận"
                       >
                         <span>Chi tiết</span>
                         <ExternalLink className="w-3 h-3" />
                       </Link>
                     </div>
-                    <h3 className="text-base font-bold text-slate-900 line-clamp-2 leading-snug">
+                    <h3 className="text-base font-semibold text-[#1D1D1F] line-clamp-2 leading-snug">
                       {rec.productName}
                     </h3>
-                    <p className="text-xs text-slate-500">{rec.packageName}</p>
+                    <p className="text-xs text-[#6E6E73]">{rec.packageName}</p>
 
                     {rec.activeTicketCode && (
                       <Link
                         to={`/track?ticket=${encodeURIComponent(rec.activeTicketCode)}`}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-sky-50 border border-sky-200/80 text-[11px] font-semibold text-sky-700 hover:bg-sky-100 transition-colors"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-50 border border-sky-200/80 text-[11px] font-semibold text-sky-700 hover:bg-sky-100 transition-colors"
                       >
                         <Wrench className="w-3 h-3" />
                         <span>
@@ -300,16 +361,18 @@ export const MyDevicesPage = () => {
 
                   <div className="space-y-3">
                     <div className="space-y-1.5">
-                      <div className="flex justify-between text-[11px] text-slate-500">
+                      <div className="flex justify-between text-[11px] text-[#6E6E73]">
                         <span className="flex items-center gap-1">
                           <Calendar className="w-3 h-3" /> {formatDateVN(rec.purchaseDate)}
                         </span>
-                        <span>Đáo hạn: {formatDateVN(rec.endDate)}</span>
+                        <span className="font-medium text-[#1D1D1F]">
+                          Đáo hạn: {formatDateVN(rec.endDate)} ({rec.percentPassed}%)
+                        </span>
                       </div>
-                      <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                      <div className="h-1.5 rounded-full bg-[#F5F5F7] overflow-hidden">
                         <div
                           className={`h-full rounded-full ${meta.barClass}`}
-                          style={{ width: `${rec.percentPassed}%` }}
+                          style={{ width: `${Math.min(100, Math.max(2, rec.percentPassed ?? 0))}%` }}
                         />
                       </div>
                     </div>
@@ -318,7 +381,7 @@ export const MyDevicesPage = () => {
                       <button
                         type="button"
                         onClick={() => setStudioRecord(rec)}
-                        className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-xl border border-slate-200 hover:border-neutral-400 text-xs font-semibold text-slate-700 hover:text-[#0A0A0A] transition-colors cursor-pointer"
+                        className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-full bg-[#F5F5F7] hover:bg-[#1D1D1F] hover:text-white text-xs font-semibold text-[#1D1D1F] transition-colors cursor-pointer"
                       >
                         <QrCode className="w-3.5 h-3.5" />
                         <span>Thẻ QR</span>
@@ -332,7 +395,7 @@ export const MyDevicesPage = () => {
                           setRenewNote("");
                         }}
                         title={isRejected ? "Chứng nhận đã thu hồi không thể gia hạn" : "Gia hạn thời hạn bảo hành"}
-                        className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-xl border border-slate-200 hover:border-emerald-300 text-xs font-semibold text-slate-700 hover:text-emerald-700 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                        className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-full border border-black/[0.08] hover:border-emerald-500 text-xs font-semibold text-[#1D1D1F] hover:text-emerald-700 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                       >
                         <RefreshCw className="w-3.5 h-3.5" />
                         <span>Gia hạn</span>
@@ -344,7 +407,7 @@ export const MyDevicesPage = () => {
                             downloadWarrantyReminderIcs(rec, 7);
                             toast.info("Đã tải lịch nhắc hết hạn bảo hành (.ics)");
                           }}
-                          className="p-2 rounded-xl border border-slate-200 text-amber-600 hover:bg-amber-50 transition-colors cursor-pointer"
+                          className="p-2 rounded-full border border-black/[0.08] text-amber-600 hover:bg-amber-50 transition-colors cursor-pointer"
                           title="Thêm nhắc lịch hết hạn (.ics)"
                         >
                           <CalendarPlus className="w-3.5 h-3.5" />
@@ -353,14 +416,14 @@ export const MyDevicesPage = () => {
                       <button
                         type="button"
                         onClick={() => setInsightTarget(rec)}
-                        className="p-2 rounded-xl border border-slate-200 text-slate-600 hover:border-[#0A0A0A] hover:text-[#0A0A0A] transition-colors cursor-pointer"
+                        className="p-2 rounded-full border border-black/[0.08] text-[#6E6E73] hover:border-[#1D1D1F] hover:text-[#1D1D1F] transition-colors cursor-pointer"
                         title="Quét lỗi hay gặp & xu hướng bảo hành của dòng máy này"
                       >
                         <TrendingUp className="w-3.5 h-3.5" />
                       </button>
                       <Link
                         to={`/submit-request?serial=${encodeURIComponent(rec.serialNumber)}`}
-                        className="p-2 rounded-xl bg-[#F4F5F7] text-[#0A0A0A] hover:bg-neutral-200/80 transition-colors"
+                        className="p-2 rounded-full bg-[#1D1D1F] text-white hover:bg-black transition-colors"
                         title="Gửi yêu cầu bảo hành"
                       >
                         <Send className="w-3.5 h-3.5" />
@@ -552,7 +615,9 @@ export const MyDevicesPage = () => {
                 }`}
               >
                 <div className="text-lg font-extrabold">+{m} tháng</div>
-                <div className="text-[11px] text-slate-500 mt-0.5">Chứng nhận mở rộng</div>
+                <div className={`text-[11px] mt-0.5 ${renewMonths === m ? "text-white/70" : "text-[#6E6E73]"}`}>
+                  Chứng nhận mở rộng
+                </div>
               </button>
             ))}
           </div>

@@ -17,6 +17,7 @@ import {
   ShieldCheck,
   Settings,
   Lock,
+  Sparkles,
 } from "lucide-react";
 import { analyticsApi, recordsApi } from "../../api/client";
 import { formatDateVN } from "../../utils/format";
@@ -274,7 +275,7 @@ export const LandingPage = () => {
       .catch(() => null);
   }, []);
 
-  // GSAP Master Choreography (Entrance + Floating Loops + ScrollTrigger Parallax + Counters)
+  // GSAP Master Choreography (Entrance + Floating Loops + Stickers + ScrollTrigger Parallax + Counters)
   useLayoutEffect(() => {
     const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (prefersReduced) return undefined;
@@ -296,6 +297,18 @@ export const LandingPage = () => {
             opacity: 0,
             duration: 0.7,
             ease: "back.out(1.6)",
+          },
+          "-=0.55"
+        )
+        .from(
+          ".hero-sticker",
+          {
+            scale: 0.68,
+            y: 18,
+            opacity: 0,
+            duration: 0.65,
+            stagger: 0.12,
+            ease: "back.out(1.7)",
           },
           "-=0.55"
         )
@@ -327,7 +340,7 @@ export const LandingPage = () => {
           "-=0.7"
         );
 
-      // 2. Smooth Infinite Floating Loops for Hero Prism & Isometric Layers
+      // 2. Smooth Infinite Floating Loops for Hero Prism, Decal Stickers & Isometric Layers
       gsap.to(".hero-prism", {
         y: -10,
         rotate: 4,
@@ -335,6 +348,25 @@ export const LandingPage = () => {
         repeat: -1,
         yoyo: true,
         ease: "sine.inOut",
+      });
+
+      gsap.to(".hero-sticker-1", {
+        y: -8,
+        rotate: -2,
+        duration: 2.8,
+        repeat: -1,
+        yoyo: true,
+        ease: "sine.inOut",
+      });
+
+      gsap.to(".hero-sticker-2", {
+        y: 8,
+        rotate: 3,
+        duration: 3.3,
+        repeat: -1,
+        yoyo: true,
+        ease: "sine.inOut",
+        delay: 0.35,
       });
 
       gsap.to(".iso-layer-cloud", {
@@ -444,7 +476,7 @@ export const LandingPage = () => {
     return () => ctx.revert();
   }, []);
 
-  // Subtle interactive mouse parallax on Hero visual scene
+  // Multi-layer 3D interactive mouse parallax across Scene, Prism, Stickers & Phone
   const handleHeroMouseMove = (e) => {
     if (!heroVisualRef.current) return;
     const rect = heroVisualRef.current.getBoundingClientRect();
@@ -452,21 +484,43 @@ export const LandingPage = () => {
     const relY = (e.clientY - rect.top) / rect.height - 0.5;
 
     gsap.to(".hero-scene", {
-      x: relX * 18,
-      y: relY * 14,
+      x: relX * 24,
+      y: relY * 18,
       duration: 0.6,
       ease: "power2.out",
     });
     gsap.to(".hero-prism", {
-      x: relX * -14,
+      x: relX * -18,
+      y: relY * -12,
       duration: 0.6,
+      ease: "power2.out",
+    });
+    gsap.to(".hero-sticker-1", {
+      x: relX * 16,
+      y: relY * -14,
+      duration: 0.65,
+      ease: "power2.out",
+    });
+    gsap.to(".hero-sticker-2", {
+      x: relX * -20,
+      y: relY * 12,
+      duration: 0.65,
+      ease: "power2.out",
+    });
+    gsap.to(".hero-phone", {
+      x: relX * 8,
+      duration: 0.7,
       ease: "power2.out",
     });
   };
 
   const handleHeroMouseLeave = () => {
-    gsap.to(".hero-scene", { x: 0, y: 0, duration: 0.8, ease: "power3.out" });
-    gsap.to(".hero-prism", { x: 0, duration: 0.8, ease: "power3.out" });
+    gsap.to([".hero-scene", ".hero-prism", ".hero-sticker-1", ".hero-sticker-2", ".hero-phone"], {
+      x: 0,
+      y: 0,
+      duration: 0.85,
+      ease: "power3.out",
+    });
   };
 
   const kpis = overview?.kpis || {
@@ -517,7 +571,7 @@ export const LandingPage = () => {
 
   return (
     <div ref={rootRef} className="bg-[#F6F7F9] text-[#0A0A0A]">
-      {/* 1. BOUNDLESS FULL-BLEED SCULPTURAL HERO — Zero box, zero frame, pure open canvas */}
+      {/* 1. BOUNDLESS FULL-BLEED SCULPTURAL HERO — Zero box, zero frame, pure open canvas + 3D Stickers */}
       <section
         ref={heroVisualRef}
         onMouseMove={handleHeroMouseMove}
@@ -526,9 +580,9 @@ export const LandingPage = () => {
       >
         <div className="max-w-[1380px] mx-auto px-6 sm:px-10 lg:px-14 pt-8 sm:pt-12 lg:pt-14 pb-0 min-h-[calc(100vh-64px)] flex flex-col justify-between">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-4 items-end flex-1">
-            {/* Left + Middle 8 cols: Boundless Staggered Typography + Bottom-flush Phone Frame + Copy */}
+            {/* Left + Middle 8 cols: Boundless Staggered Typography + Floating Stickers + Bottom-flush Phone Frame + Copy */}
             <div className="lg:col-span-7 xl:col-span-8 flex flex-col justify-between gap-10 lg:gap-14 h-full">
-              {/* Oversized Fluid Staggered Headline with Floating 3D Prism */}
+              {/* Oversized Fluid Staggered Headline with Floating 3D Prism & Stickers */}
               <div className="relative select-none pt-2 sm:pt-4">
                 <h1 className="font-display font-semibold text-[clamp(56px,8.8vw,126px)] tracking-[-0.045em] leading-[0.98] text-[#0A0A0A]">
                   <span className="block overflow-hidden pl-[10%] sm:pl-[15%] pb-2 -mb-2">
@@ -545,6 +599,18 @@ export const LandingPage = () => {
                 {/* Floating 3D Isometric Prism intersecting Warranty & Control */}
                 <div className="hero-prism pointer-events-none absolute top-[24%] left-[44%] sm:left-[40%] lg:left-[38%] z-10">
                   <FloatingHeroPrism className="w-16 h-16 sm:w-24 sm:h-24 lg:w-28 lg:h-28 drop-shadow-[0_18px_24px_rgba(79,109,245,0.22)]" />
+                </div>
+
+                {/* Floating Decal Sticker 1: AI GPS Routing & SLA */}
+                <div className="hero-sticker hero-sticker-1 hidden sm:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border-2 border-[#0A0A0A] shadow-[3px_4px_0px_#0A0A0A] text-[11px] font-bold text-[#0A0A0A] absolute top-[6%] right-[4%] lg:right-[8%] z-10 pointer-events-none">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                  <span>AI GPS Routing · {kpis.slaRate}% SLA</span>
+                </div>
+
+                {/* Floating Decal Sticker 2: QR Verified Vault */}
+                <div className="hero-sticker hero-sticker-2 hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-[#0A0A0A] text-white border-2 border-[#0A0A0A] shadow-[3px_4px_0px_rgba(79,109,245,0.55)] text-[11px] font-semibold absolute bottom-[10%] right-[2%] lg:right-[10%] z-10 pointer-events-none">
+                  <Sparkles className="w-3.5 h-3.5 text-sky-400" />
+                  <span>QR Verified Vault</span>
                 </div>
               </div>
 
@@ -638,7 +704,7 @@ export const LandingPage = () => {
 
                 {/* Open Copy + Solid Jet-Black Pill CTA */}
                 <div className="hero-copy-block md:col-span-6 lg:col-span-7 pb-10 sm:pb-14 space-y-6">
-                  <p className="text-sm sm:text-[15px] text-[#6E6E73] leading-relaxed max-w-[330px]">
+                  <p className="text-sm sm:text-[15px] text-[#6E6E73] leading-relaxed max-w-[340px]">
                     Bảo vệ mọi chứng từ thiết bị trong một không gian trực quan duy nhất — tự nhận diện sắp hết hạn, quét lỗi cộng đồng và dẫn đường GPS tới trung tâm gần nhất.
                   </p>
 
@@ -661,8 +727,8 @@ export const LandingPage = () => {
               </div>
             </div>
 
-            {/* Right 4 cols: Spacious Floating Isometric Scene in Open Air */}
-            <div className="lg:col-span-5 xl:col-span-4 flex justify-center lg:justify-end pb-10 lg:pb-16">
+            {/* Right 4 cols: Spacious Floating Isometric Scene in Open Air + Floating Sticker Accent */}
+            <div className="lg:col-span-5 xl:col-span-4 flex justify-center lg:justify-end pb-10 lg:pb-16 relative">
               <div className="hero-scene w-full flex justify-center lg:justify-end">
                 <SculpturalControlScene />
               </div>
@@ -684,7 +750,7 @@ export const LandingPage = () => {
           </h2>
         </div>
 
-        {/* Exact Reference Composition: [ White Card ] (←) [ SOLID BLACK CARD ] (→) [ White Card ] */}
+        {/* Exact Composition: [ White Card ] (←) [ SOLID BLACK CARD ] (→) [ White Card ] */}
         <div className="flex flex-col lg:flex-row items-center justify-center gap-5 lg:gap-4">
           {orderedCards.map((card, slotIdx) => {
             const isCenter = slotIdx === 1;
@@ -721,7 +787,6 @@ export const LandingPage = () => {
                       <IconComp className="w-6 h-6" />
                     </div>
 
-                    {/* Signature Two-Tone Sentence Contrast from Reference! */}
                     <p
                       className={`text-[15px] sm:text-base leading-relaxed max-w-[270px] ${
                         isCenter ? "text-[#9CA3AF]" : "text-[#6E6E73]"
@@ -945,7 +1010,7 @@ export const LandingPage = () => {
         </div>
       </section>
 
-      {/* 4. EXACT REFERENCE "FAQ" ACCORDION — Framer Motion AnimatePresence Smooth Expand */}
+      {/* 4. FAQ ACCORDION — Framer Motion AnimatePresence Smooth Expand */}
       <section className="gsap-reveal max-w-[1220px] mx-auto px-5 sm:px-8 py-20 sm:py-24">
         <div className="rounded-[34px] bg-white border border-black/[0.06] px-6 py-14 sm:px-14 sm:py-18 space-y-12">
           <div className="text-center space-y-3">
@@ -1011,7 +1076,7 @@ export const LandingPage = () => {
         </div>
       </section>
 
-      {/* 5. EXACT REFERENCE ROUNDED JET-BLACK CTA BANNER — Floating Circular Medallions + GSAP Counter */}
+      {/* 5. ROUNDED JET-BLACK CTA BANNER — Floating Circular Medallions + Stickers + GSAP Counter */}
       <section className="gsap-reveal max-w-[1220px] mx-auto px-5 sm:px-8 pb-20 sm:pb-24">
         <div className="relative overflow-hidden rounded-[34px] bg-[#0A0A0A] text-white px-8 py-12 sm:px-14 sm:py-16">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">

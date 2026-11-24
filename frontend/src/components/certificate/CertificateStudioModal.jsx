@@ -19,27 +19,27 @@ import { useToast } from "../../context/ToastContext";
 const THEMES = [
   {
     id: "pearl",
-    name: "Bạch Kim Tinh Khôi",
+    name: "Bạch Kim Chuẩn Hãng",
     bg: "#ffffff",
-    accent: "#4f46e5",
+    accent: "#0A0A0A",
     accentTextClass: "text-[#0A0A0A]",
-    textPrimary: "#0f172a",
-    textMuted: "#64748b",
+    textPrimary: "#0A0A0A",
+    textMuted: "#6E6E73",
     border: "#e2e8f0",
     cardClass: "bg-white text-[#0A0A0A] border-neutral-200",
-    badgeClass: "bg-[#F4F5F7] text-[#0A0A0A] border-neutral-300",
+    badgeClass: "bg-[#F5F5F7] text-[#0A0A0A] border-neutral-300",
   },
   {
-    id: "indigo",
-    name: "Royal Slate Executive",
-    bg: "#0f172a",
-    accent: "#818cf8",
-    accentTextClass: "text-neutral-300",
-    textPrimary: "#f8fafc",
-    textMuted: "#94a3b8",
+    id: "onyx",
+    name: "Onyx Executive",
+    bg: "#0F172A",
+    accent: "#0284C7",
+    accentTextClass: "text-sky-400",
+    textPrimary: "#F8FAFC",
+    textMuted: "#94A3B8",
     border: "#334155",
-    cardClass: "bg-[#0A0A0A] text-white border-neutral-800",
-    badgeClass: "bg-[#0A0A0A]/20 text-neutral-300 border-neutral-800/30",
+    cardClass: "bg-[#0F172A] text-white border-slate-800",
+    badgeClass: "bg-sky-500/15 text-sky-300 border-sky-400/30",
   },
   {
     id: "emerald",
@@ -134,15 +134,15 @@ export const CertificateStudioModal = ({ open, onClose, record }) => {
 
       // Background
       const grad = ctx.createLinearGradient(0, 0, 1400, 820);
-      if (theme.id === "indigo") {
-        grad.addColorStop(0, "#0f172a");
-        grad.addColorStop(1, "#1e1b4b");
+      if (theme.id === "onyx") {
+        grad.addColorStop(0, "#0F172A");
+        grad.addColorStop(1, "#1E293B");
       } else if (theme.id === "emerald") {
         grad.addColorStop(0, "#ffffff");
         grad.addColorStop(1, "#ecfdf5");
       } else {
         grad.addColorStop(0, "#ffffff");
-        grad.addColorStop(1, "#f1f5f9");
+        grad.addColorStop(1, "#f5f5f7");
       }
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, 1400, 820);
@@ -158,15 +158,15 @@ export const CertificateStudioModal = ({ open, onClose, record }) => {
 
       // Brand header
       ctx.fillStyle = theme.accent;
-      ctx.font = "bold 22px 'Plus Jakarta Sans', sans-serif";
+      ctx.font = "bold 22px Inter, -apple-system, sans-serif";
       ctx.fillText("WARRANTYOPS · DIGITAL CERTIFICATE VAULT", 90, 115);
 
       ctx.fillStyle = theme.textPrimary;
-      ctx.font = "800 44px 'Plus Jakarta Sans', sans-serif";
+      ctx.font = "800 44px Inter, -apple-system, sans-serif";
       ctx.fillText("GIẤY CHỨNG NHẬN BẢO HÀNH ĐIỆN TỬ", 90, 175, 1200);
 
       ctx.fillStyle = theme.textMuted;
-      ctx.font = "500 20px 'Plus Jakarta Sans', sans-serif";
+      ctx.font = "500 20px Inter, -apple-system, sans-serif";
       ctx.fillText(
         `Mã hồ sơ lưu trữ: ${record.wbCode}   |   Nguồn gốc: ${record.origin || "Chính hãng"}`,
         90,
@@ -195,14 +195,14 @@ export const CertificateStudioModal = ({ open, onClose, record }) => {
       rows.forEach(([label, val], idx) => {
         const y = 315 + idx * 68;
         ctx.fillStyle = theme.textMuted;
-        ctx.font = "600 16px 'Plus Jakarta Sans', sans-serif";
+        ctx.font = "600 16px Inter, -apple-system, sans-serif";
         ctx.fillText(label, 90, y, 260);
 
         ctx.fillStyle = idx === 1 ? theme.accent : theme.textPrimary;
         ctx.font =
           idx === 1
             ? "700 24px 'JetBrains Mono', monospace"
-            : "700 22px 'Plus Jakarta Sans', sans-serif";
+            : "700 22px Inter, -apple-system, sans-serif";
         ctx.fillText(String(val || "—"), 370, y, 640);
       });
 
@@ -216,17 +216,17 @@ export const CertificateStudioModal = ({ open, onClose, record }) => {
         ctx.drawImage(qrCanvas, 1065, 320, 200, 200);
 
         ctx.fillStyle = theme.textMuted;
-        ctx.font = "600 15px 'Plus Jakarta Sans', sans-serif";
+        ctx.font = "600 15px Inter, -apple-system, sans-serif";
         ctx.fillText("Quét QR xác thực trực tuyến", 1062, 575, 220);
       }
 
       // Official Stamp reflecting true record status
       ctx.fillStyle = statusBadge.stampColor;
-      ctx.font = "700 18px 'Plus Jakarta Sans', sans-serif";
+      ctx.font = "700 18px Inter, -apple-system, sans-serif";
       ctx.fillText(statusBadge.stamp, 90, 735, 860);
 
       ctx.fillStyle = theme.textMuted;
-      ctx.font = "500 16px 'Plus Jakarta Sans', sans-serif";
+      ctx.font = "500 16px Inter, -apple-system, sans-serif";
       ctx.fillText(`Xuất bản điện tử ngày ${formatDateVN(new Date())}`, 990, 735, 320);
 
       const safeWb = String(record.wbCode || "CERT").replace(/[^a-zA-Z0-9_-]/g, "-");

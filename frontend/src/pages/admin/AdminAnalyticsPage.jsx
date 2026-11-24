@@ -209,7 +209,7 @@ export const AdminAnalyticsPage = () => {
                   cy="70"
                   r="56"
                   fill="none"
-                  stroke="#4f46e5"
+                  stroke="#0A0A0A"
                   strokeWidth="16"
                   strokeDasharray={`${oemLen} ${C}`}
                   strokeDashoffset="0"

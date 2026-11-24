@@ -17,6 +17,7 @@ import {
   UploadCloud,
 } from "lucide-react";
 import { analyticsApi, recordsApi, ticketsApi } from "../../api/client";
+import { getRecordStatusMeta } from "../../utils/format";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 
@@ -222,16 +223,71 @@ export const SubmitRequestPage = () => {
     }
   };
 
+  const currentStep =
+    aiMatch?.matched && aiMatch?.primary
+      ? 3
+      : form.customerAddress.trim() || userCoords
+        ? 2
+        : 1;
+
   return (
     <div className="max-w-6xl mx-auto space-y-8">
-      <div className="space-y-2">
-        <div className="text-xs font-medium text-[#6E6E73]">Hỗ trợ kỹ thuật</div>
-        <h1 className="font-display text-3xl sm:text-4xl font-semibold text-[#1D1D1F] tracking-[-0.03em]">
-          Gửi yêu cầu bảo hành
-        </h1>
-        <p className="text-sm text-[#6E6E73]">
-          Điền thông tin thiết bị và địa chỉ hoặc bật định vị GPS — hệ thống tự động định tuyến về trạm gần nhất.
-        </p>
+      {/* Header + 3-Step Visual Flow Bar */}
+      <div className="space-y-6">
+        <div className="space-y-2">
+          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1D1D1F]">
+            <Sparkles className="w-3.5 h-3.5 text-[#0284C7]" />
+            <span>Hỗ trợ kỹ thuật &amp; Điều phối RMA</span>
+          </div>
+          <h1 className="font-display text-3xl sm:text-4xl font-semibold text-[#1D1D1F] tracking-[-0.03em]">
+            Gửi yêu cầu bảo hành
+          </h1>
+          <p className="text-sm text-[#6E6E73]">
+            Điền thông tin thiết bị và địa chỉ hoặc bật định vị GPS — hệ thống tự động định tuyến về trạm gần nhất.
+          </p>
+        </div>
+
+        {/* 3-Step Horizontal Flow Indicator */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          {[
+            { num: 1, title: "Chọn thiết bị & Triệu chứng", desc: "Chọn máy từ sổ hoặc nhập Serial" },
+            { num: 2, title: "Địa chỉ & Định vị GPS", desc: "Lấy tọa độ hoặc nhập địa chỉ liên hệ" },
+            { num: 3, title: "AI Phân luồng Trạm & Xác nhận", desc: "Chọn trạm tối ưu & tạo phiếu RMA" },
+          ].map((s) => {
+            const done = currentStep > s.num;
+            const active = currentStep === s.num;
+            return (
+              <div
+                key={s.num}
+                className={`rounded-2xl px-4 py-3.5 border flex items-center gap-3 transition-colors ${
+                  active
+                    ? "bg-[#1D1D1F] text-white border-[#1D1D1F]"
+                    : done
+                      ? "bg-[#F5F5F7] text-[#1D1D1F] border-black/[0.08]"
+                      : "bg-[#F5F5F7]/60 text-[#6E6E73] border-black/[0.04]"
+                }`}
+              >
+                <span
+                  className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
+                    done
+                      ? "bg-emerald-600 text-white"
+                      : active
+                        ? "bg-white text-[#1D1D1F]"
+                        : "bg-white text-[#6E6E73]"
+                  }`}
+                >
+                  {done ? <CheckCircle2 className="w-4 h-4" /> : s.num}
+                </span>
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold truncate">{s.title}</div>
+                  <div className={`text-[11px] truncate ${active ? "text-[#A1A1A6]" : "text-[#86868B]"}`}>
+                    {s.desc}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -240,26 +296,54 @@ export const SubmitRequestPage = () => {
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           onSubmit={handleSubmit}
-          className="lg:col-span-7 rounded-3xl bg-white border border-slate-200/80 p-6 sm:p-8 space-y-6 shadow-[0_2px_10px_rgba(15,23,42,0.02)]"
+          className="lg:col-span-7 rounded-[28px] bg-white border border-black/[0.08] p-6 sm:p-8 space-y-6 shadow-[0_4px_20px_rgba(15,23,42,0.03)]"
         >
-          {/* Quick select from vault */}
+          {/* Visual Device Picker Cards */}
           {devices.length > 0 && (
-            <div className="space-y-2">
-              <label className="block text-xs font-semibold text-slate-600">
-                Chọn nhanh từ Sổ chứng nhận đã kích hoạt ({devices.length} thiết bị)
-              </label>
-              <select
-                value={devices.some((d) => d.serialNumber === form.productSerial) ? form.productSerial : ""}
-                onChange={(e) => e.target.value && handleSelectSavedDevice(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:border-[#0A0A0A]"
-              >
-                <option value="">— Chọn thiết bị đã lưu hoặc nhập thủ công bên dưới —</option>
-                {devices.map((d) => (
-                  <option key={d._id} value={d.serialNumber}>
-                    [{d.serialNumber}] {d.productName} ({d.wbCode})
-                  </option>
-                ))}
-              </select>
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-xs font-semibold text-[#1D1D1F]">
+                  Chọn nhanh thiết bị từ Sổ chứng nhận ({devices.length})
+                </label>
+                <span className="text-[11px] text-[#6E6E73]">Bấm vào thẻ để điền tự động</span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-56 overflow-y-auto pr-1">
+                {devices.map((d) => {
+                  const picked = form.productSerial.toUpperCase() === d.serialNumber.toUpperCase();
+                  const meta = getRecordStatusMeta(d.computedStatus, d.daysRemaining);
+                  return (
+                    <button
+                      key={d._id}
+                      type="button"
+                      onClick={() => handleSelectSavedDevice(d.serialNumber)}
+                      className={`text-left p-3.5 rounded-2xl border transition-all cursor-pointer space-y-1.5 ${
+                        picked
+                          ? "bg-[#1D1D1F] text-white border-[#1D1D1F] shadow-xs"
+                          : "bg-[#F5F5F7] text-[#1D1D1F] border-black/[0.04] hover:border-black/20"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2 text-[10px]">
+                        <span className={`font-mono font-semibold ${picked ? "text-[#A1A1A6]" : "text-[#6E6E73]"}`}>
+                          {d.serialNumber}
+                        </span>
+                        <span
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-semibold ${
+                            picked ? "bg-white/15 text-white" : "bg-white text-[#1D1D1F]"
+                          }`}
+                        >
+                          <span className={`w-1.5 h-1.5 rounded-full ${meta.dotClass}`} />
+                          {meta.label}
+                        </span>
+                      </div>
+                      <div className="text-xs font-semibold truncate">{d.productName}</div>
+                      <div className={`text-[11px] truncate ${picked ? "text-[#A1A1A6]" : "text-[#6E6E73]"}`}>
+                        {d.wbCode} · {d.customerName}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           )}
 
@@ -619,15 +703,29 @@ export const SubmitRequestPage = () => {
                       </div>
                     </div>
                     <div
-                      className={`p-2.5 rounded-xl ${
+                      className={`p-3 rounded-2xl space-y-1.5 ${
                         !form.preferredBranchCode || form.preferredBranchCode === aiMatch.primary.code
                           ? "bg-white/10"
-                          : "bg-white border border-neutral-200"
+                          : "bg-white border border-black/[0.06]"
                       }`}
                     >
-                      <div className="text-[10px] opacity-60 uppercase font-semibold">Công suất trạm</div>
-                      <div className="font-bold mt-0.5">
+                      <div className="text-[10px] opacity-65 uppercase font-semibold">Công suất trạm</div>
+                      <div className="font-bold">
                         {aiMatch.primary.loadPercent}% ({aiMatch.primary.loadLabel})
+                      </div>
+                      <div
+                        className={`h-1.5 rounded-full overflow-hidden ${
+                          !form.preferredBranchCode || form.preferredBranchCode === aiMatch.primary.code
+                            ? "bg-white/20"
+                            : "bg-black/[0.08]"
+                        }`}
+                      >
+                        <div
+                          className={`h-full rounded-full ${
+                            aiMatch.primary.loadPercent >= 65 ? "bg-amber-400" : "bg-emerald-400"
+                          }`}
+                          style={{ width: `${Math.min(100, aiMatch.primary.loadPercent || 40)}%` }}
+                        />
                       </div>
                     </div>
                   </div>
