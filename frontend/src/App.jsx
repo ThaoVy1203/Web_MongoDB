@@ -1,20 +1,24 @@
-import { Navigate, Route, Routes } from "react-router-dom";
+import { useAuth } from "./context/AuthContext";
+import { lazy } from "react";
+import { Navigate, Route, Routes, Outlet, useLocation } from "react-router-dom";
 import { PortalLayout } from "./components/layout/PortalLayout";
-import { AdminLayout } from "./components/layout/AdminLayout";
 import { LandingPage } from "./pages/portal/LandingPage";
-import { HomePage } from "./pages/portal/HomePage";
-import { LookupPage } from "./pages/portal/LookupPage";
-import { MyDevicesPage } from "./pages/portal/MyDevicesPage";
-import { SubmitRequestPage } from "./pages/portal/SubmitRequestPage";
-import { TrackTicketPage } from "./pages/portal/TrackTicketPage";
-import { AuthPage } from "./pages/portal/AuthPage";
-import { AdminDashboardPage } from "./pages/admin/AdminDashboardPage";
-import { AdminRecordsPage } from "./pages/admin/AdminRecordsPage";
-import { AdminTicketsPage } from "./pages/admin/AdminTicketsPage";
-import { AdminCustomersPage } from "./pages/admin/AdminCustomersPage";
-import { AdminCustomerDetailPage } from "./pages/admin/AdminCustomerDetailPage";
-import { AdminProductsPage } from "./pages/admin/AdminProductsPage";
-import { AdminAnalyticsPage } from "./pages/admin/AdminAnalyticsPage";
+
+const NewsPage = lazy(() => import("./pages/portal/NewsPage"));
+const HomePage = lazy(() => import("./pages/portal/HomePage").then((m) => ({ default: m.HomePage })));
+const LookupPage = lazy(() => import("./pages/portal/LookupPage").then((m) => ({ default: m.LookupPage })));
+const MyDevicesPage = lazy(() => import("./pages/portal/MyDevicesPage").then((m) => ({ default: m.MyDevicesPage })));
+const AuthPage = lazy(() => import("./pages/portal/AuthPage").then((m) => ({ default: m.AuthPage })));
+
+function PrivatePages() {
+  const { user, loading } = useAuth();
+  const location = useLocation();
+  if (location.pathname === "/home" && new URLSearchParams(location.search).get("tab") === "news") return <Navigate to="/news" replace />;
+  if (loading) return <p role="status">Đang kiểm tra phiên đăng nhập…</p>;
+  if (!user) return <Navigate to="/auth" replace state={{ from: location }} />;
+  if (user.role !== "customer") return <p role="alert">Vui lòng đăng nhập bằng tài khoản khách hàng.</p>;
+  return <Outlet key={user._id} />;
+}
 
 export default function App() {
   return (
@@ -22,38 +26,23 @@ export default function App() {
       {/* Customer & Public Portal */}
       <Route element={<PortalLayout />}>
         <Route path="/" element={<LandingPage />} />
-        <Route path="/home" element={<HomePage />} />
-        <Route path="/workspace" element={<Navigate to="/home" replace />} />
-        <Route path="/lookup" element={<LookupPage />} />
-        <Route path="/tra-cuu" element={<Navigate to="/lookup" replace />} />
-        <Route path="/my-devices" element={<MyDevicesPage />} />
-        <Route path="/san-pham-cua-toi" element={<Navigate to="/my-devices" replace />} />
-        <Route path="/submit-request" element={<SubmitRequestPage />} />
-        <Route path="/gui-yeu-cau" element={<Navigate to="/submit-request" replace />} />
-        <Route path="/track" element={<TrackTicketPage />} />
-        <Route path="/theo-doi" element={<Navigate to="/track" replace />} />
+        <Route path="/news" element={<NewsPage />} />
+        <Route element={<PrivatePages />}>
+          <Route path="/home" element={<HomePage />} />
+          <Route path="/workspace" element={<Navigate to="/home" replace />} />
+          <Route path="/lookup" element={<LookupPage />} />
+          <Route path="/tra-cuu" element={<Navigate to="/lookup" replace />} />
+          <Route path="/my-devices" element={<MyDevicesPage />} />
+          <Route path="/san-pham-cua-toi" element={<Navigate to="/my-devices" replace />} />
+          <Route path="/stores" element={<HomePage key="stores" storesOnly />} />
+        </Route>
+        {["/submit-request", "/gui-yeu-cau", "/track", "/theo-doi"].map(path =>
+          <Route key={path} path={path} element={<Navigate to="/stores" replace />} />
+        )}
         <Route path="/auth" element={<AuthPage />} />
         <Route path="/dang-nhap" element={<Navigate to="/auth" replace />} />
       </Route>
 
-      {/* Admin Operations Suite */}
-      <Route path="/admin" element={<AdminLayout />}>
-        <Route index element={<AdminDashboardPage />} />
-        <Route path="dashboard" element={<Navigate to="/admin" replace />} />
-        <Route path="records" element={<AdminRecordsPage />} />
-        <Route path="ho-so-bao-hanh" element={<Navigate to="/admin/records" replace />} />
-        <Route path="tickets" element={<AdminTicketsPage />} />
-        <Route path="yeu-cau-bao-hanh" element={<Navigate to="/admin/tickets" replace />} />
-        <Route path="customers" element={<AdminCustomersPage />} />
-        <Route path="customers/:id" element={<AdminCustomerDetailPage />} />
-        <Route path="khach-hang" element={<Navigate to="/admin/customers" replace />} />
-        <Route path="products" element={<AdminProductsPage />} />
-        <Route path="san-pham" element={<Navigate to="/admin/products" replace />} />
-        <Route path="analytics" element={<AdminAnalyticsPage />} />
-        <Route path="thong-ke" element={<Navigate to="/admin/analytics" replace />} />
-      </Route>
-
-      <Route path="/dashboard" element={<Navigate to="/admin" replace />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

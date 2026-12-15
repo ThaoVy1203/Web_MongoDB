@@ -37,6 +37,7 @@ const warrantyRecordSchema = new mongoose.Schema(
     customerPhone: { type: String, required: true, trim: true },
     customerEmail: { type: String, trim: true, lowercase: true, default: "" },
     customerAddress: { type: String, trim: true, default: "" },
+    warrantyProvider: { type: String, trim: true, maxlength: 120, default: "" },
     purchaseDate: { type: Date, default: Date.now },
     activatedAt: { type: Date, default: Date.now },
     endDate: { type: Date, required: true },

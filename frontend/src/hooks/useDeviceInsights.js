@@ -31,16 +31,18 @@ export const useDeviceInsights = (autoDeviceName = "", autoCategory = "") => {
 
       const months = Number(timeframeMonths) === 6 ? 6 : 12;
       lastQueryRef.current = { deviceName: trimmed, category, timeframeMonths: months };
-      const cacheKey = makeKey(trimmed, months);
+      const myReqId = ++reqIdRef.current;
+      const cacheKey = JSON.stringify([makeKey(trimmed, months), category]);
 
       if (!forceRefresh && clientCache.has(cacheKey)) {
         const cached = clientCache.get(cacheKey);
+        setLoading(false);
         setInsight(cached);
         setError("");
         return cached;
       }
 
-      const myReqId = ++reqIdRef.current;
+      setInsight(null);
       setLoading(true);
       setError("");
 
@@ -77,6 +79,7 @@ export const useDeviceInsights = (autoDeviceName = "", autoCategory = "") => {
 
   const reset = useCallback(() => {
     reqIdRef.current += 1;
+    lastQueryRef.current.deviceName = "";
     setInsight(null);
     setError("");
     setLoading(false);

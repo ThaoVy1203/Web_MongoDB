@@ -31,11 +31,13 @@ apiClient.interceptors.response.use(
     if (
       error.response?.status === 401 &&
       originalRequest &&
-      !originalRequest._retry &&
       !isAuthEndpoint
     ) {
+      if (originalRequest.headers.Authorization !== "Bearer " + localStorage.getItem("wops_access_token")) {
+        return Promise.reject(new Error("Phiên đăng nhập đã thay đổi."));
+      }
       const savedRefresh = localStorage.getItem("wops_refresh_token");
-      if (savedRefresh) {
+      if (savedRefresh && !originalRequest._retry) {
         originalRequest._retry = true;
         try {
           if (!refreshPromise) {
@@ -47,6 +49,7 @@ apiClient.interceptors.response.use(
               });
           }
           const refreshed = await refreshPromise;
+          if (savedRefresh !== localStorage.getItem("wops_refresh_token") && refreshed?.access_token !== localStorage.getItem("wops_access_token")) throw new Error("Phiên đã thay đổi.");
           if (refreshed?.access_token) {
             localStorage.setItem("wops_access_token", refreshed.access_token);
             if (refreshed.refresh_token) {
@@ -55,11 +58,13 @@ apiClient.interceptors.response.use(
             originalRequest.headers.Authorization = `Bearer ${refreshed.access_token}`;
             return apiClient(originalRequest);
           }
-        } catch {
-          localStorage.removeItem("wops_access_token");
-          localStorage.removeItem("wops_refresh_token");
-          localStorage.removeItem("wops_user");
-        }
+        } catch { /* Đóng phiên bên dưới nếu chưa đổi tài khoản. */ }
+      }
+      if (savedRefresh === localStorage.getItem("wops_refresh_token")) {
+        localStorage.removeItem("wops_access_token");
+        localStorage.removeItem("wops_refresh_token");
+        localStorage.removeItem("wops_user");
+        window.dispatchEvent(new Event("wops-expired"));
       }
     }
 
@@ -91,20 +96,6 @@ export const recordsApi = {
   remove: (id) => apiClient.delete(`/records/${id}`).then((r) => r.data),
 };
 
-export const ticketsApi = {
-  list: (params) => apiClient.get("/tickets", { params }).then((r) => r.data),
-  detail: (id) => apiClient.get(`/tickets/${encodeURIComponent(id)}`).then((r) => r.data),
-  create: (data) => apiClient.post("/tickets", data).then((r) => r.data),
-  updateStatus: (id, data) => apiClient.patch(`/tickets/${id}/status`, data).then((r) => r.data),
-  assign: (id, data) => apiClient.patch(`/tickets/${id}/assign`, data).then((r) => r.data),
-  addPart: (id, data) => apiClient.post(`/tickets/${id}/parts`, data).then((r) => r.data),
-  reject: (id, data) => apiClient.post(`/tickets/${id}/reject`, data).then((r) => r.data),
-  confirmReceipt: (id, data = {}) =>
-    apiClient.post(`/tickets/${id}/confirm-receipt`, data).then((r) => r.data),
-  addMessage: (id, data) => apiClient.post(`/tickets/${id}/messages`, data).then((r) => r.data),
-  remove: (id) => apiClient.delete(`/tickets/${id}`).then((r) => r.data),
-};
-
 export const customersApi = {
   list: (params) => apiClient.get("/customers", { params }).then((r) => r.data),
   detail: (id) => apiClient.get(`/customers/${encodeURIComponent(id)}`).then((r) => r.data),
@@ -124,8 +115,6 @@ export const productsApi = {
 export const analyticsApi = {
   overview: (range = "all") => apiClient.get("/analytics/overview", { params: { range } }).then((r) => r.data),
   reports: (params) => apiClient.get("/analytics/reports", { params }).then((r) => r.data),
-  suggestBranch: (data) => apiClient.post("/ai/suggest-branch", data).then((r) => r.data),
-  expiringAdvisor: (data = {}) => apiClient.post("/ai/expiring-advisor", data).then((r) => r.data),
   deviceInsights: (data) => apiClient.post("/ai/device-insights", data).then((r) => r.data),
   exportUrl: (type) => `${API_BASE}/analytics/export/${type}`,
 };

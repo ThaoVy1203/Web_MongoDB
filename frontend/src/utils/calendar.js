@@ -2,11 +2,16 @@
  * Xuất tệp lịch nhắc nhở (.ics) tương thích Google Calendar, Apple Calendar & Outlook
  * cho sự kiện nhắc bảo hành sắp hết hạn (mặc định nhắc trước 7 ngày).
  */
-const formatIcsDate = (date) => {
-  const d = new Date(date);
-  const pad = (n) => String(n).padStart(2, "0");
-  return `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T020000Z`;
-};
+const formatIcsDate = date => date.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
+
+export function reminderWindow(end, daysBefore, now = new Date()) {
+  const day = 86400000;
+  const vietnamDay = Math.floor((end.getTime() + 7 * 3600000) / day);
+  // 09:00 in Vietnam is 02:00 UTC. For late exports, remind the user today.
+  const target = (vietnamDay - daysBefore) * day + 2 * 3600000;
+  const startDate = new Date(Math.max(target, now.getTime() + 60000));
+  return { startDate, endDate: new Date(startDate.getTime() + 3600000) };
+}
 
 const escapeIcsText = (text = "") =>
   String(text).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n");
@@ -16,9 +21,7 @@ export const downloadWarrantyReminderIcs = (record, remindDaysBefore = 7) => {
   const end = new Date(record.endDate);
   if (Number.isNaN(end.getTime())) return false;
 
-  const target = new Date(end.getTime() - remindDaysBefore * 24 * 60 * 60 * 1000);
-  const startDate = target > new Date() ? target : new Date(Date.now() + 24 * 60 * 60 * 1000);
-  const endDate = new Date(startDate.getTime() + 60 * 60 * 1000);
+  const { startDate, endDate } = reminderWindow(end, remindDaysBefore);
 
   const uid = `${record.wbCode || record.serialNumber || Date.now()}@warrantyops.local`;
   const summary = `[WarrantyOps] Sắp hết hạn bảo hành: ${record.productName}`;

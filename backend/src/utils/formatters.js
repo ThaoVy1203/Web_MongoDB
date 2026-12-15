@@ -47,7 +47,9 @@ export const decorateRecord = (raw) => {
   const totalMs = Math.max(1, eDate.getTime() - pDate.getTime());
   const passedMs = Math.max(0, now.getTime() - pDate.getTime());
   const percentPassed = Math.min(100, Math.max(0, Number(((passedMs / totalMs) * 100).toFixed(1))));
-  const daysRemaining = computeDaysBetween(eDate, now) ?? 0;
+  // A warranty remains valid through the end of its last calendar day in Vietnam.
+  const vnDay = (date) => Math.floor((date.getTime() + 7 * 3600000) / 86400000);
+  const daysRemaining = vnDay(eDate) - vnDay(now);
   const totalDays = Math.max(1, Math.ceil(totalMs / (1000 * 60 * 60 * 24)));
   const daysPassed = Math.min(totalDays, Math.max(0, Math.floor(passedMs / (1000 * 60 * 60 * 24))));
 

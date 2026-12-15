@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
 import {
   Search,
@@ -64,32 +65,32 @@ export const DeviceInsightsModal = ({ open, onClose, deviceName = "", category =
       onClose={onClose}
       maxWidth="max-w-2xl"
       title="Phân tích Lỗi & Xu hướng Bảo hành"
-      subtitle="Tổng hợp bài viết cộng đồng mới nhất, dữ liệu nội bộ và phân tích bằng AI"
+      subtitle="Tổng hợp bài báo và thảo luận công khai theo dòng máy"
     >
       <div className="space-y-6">
         {/* Search any device directly */}
         <form onSubmit={handleSearch} className="space-y-2.5">
           <div className="flex gap-2">
             <div className="relative flex-1">
-              <Search className="w-4 h-4 text-[#86868B] absolute left-4 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-muted absolute left-4 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Nhập tên thiết bị (VD: Acer Nitro 5, ThinkPad X1...)"
-                className="w-full pl-11 pr-4 py-2.5 rounded-full bg-[#F5F5F7] text-sm text-[#1D1D1F] placeholder:text-[#86868B] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#1D1D1F]"
+                className="w-full pl-11 pr-4 py-2.5 rounded-full bg-mist text-sm text-ink placeholder:text-muted focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#1D1D1F]"
               />
             </div>
             <button
               type="submit"
               disabled={loading}
-              className="editorial-pill-btn px-5 py-2.5 rounded-full bg-[#1D1D1F] hover:bg-black text-white text-xs font-medium cursor-pointer disabled:opacity-60 shrink-0"
+              className="editorial-pill-btn px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-dark text-white text-xs font-medium cursor-pointer disabled:opacity-60 shrink-0"
             >
               {loading ? "Đang quét..." : "Phân tích"}
             </button>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#6E6E73]">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
             <div className="flex flex-wrap items-center gap-1.5">
               <span>Thử nhanh:</span>
               {QUICK_MODELS.map((m) => (
@@ -100,14 +101,14 @@ export const DeviceInsightsModal = ({ open, onClose, deviceName = "", category =
                     setQuery(m);
                     analyze(m, category, { timeframeMonths });
                   }}
-                  className="px-2.5 py-0.5 rounded-full bg-[#F5F5F7] hover:bg-[#1D1D1F] hover:text-white text-[#1D1D1F] transition-colors cursor-pointer"
+                  className="px-2.5 py-0.5 rounded-full bg-mist hover:bg-brand hover:text-white text-ink transition-colors cursor-pointer"
                 >
                   {m}
                 </button>
               ))}
             </div>
 
-            <div className="inline-flex p-0.5 rounded-full bg-[#F5F5F7]">
+            <div className="inline-flex p-0.5 rounded-full bg-mist">
               {[
                 { m: 6, label: "6 tháng" },
                 { m: 12, label: "12 tháng" },
@@ -116,10 +117,10 @@ export const DeviceInsightsModal = ({ open, onClose, deviceName = "", category =
                   key={opt.m}
                   type="button"
                   onClick={() => handleSwitchTimeframe(opt.m)}
-                  className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium transition-colors cursor-pointer ${
+                  className={`px-2.5 py-0.5 rounded-full text-xs font-medium transition-colors cursor-pointer ${
                     timeframeMonths === opt.m
-                      ? "bg-[#1D1D1F] text-white"
-                      : "text-[#6E6E73] hover:text-[#1D1D1F]"
+                      ? "bg-brand text-white"
+                      : "text-muted hover:text-ink"
                   }`}
                 >
                   {opt.label}
@@ -132,9 +133,9 @@ export const DeviceInsightsModal = ({ open, onClose, deviceName = "", category =
         {/* Loading skeleton */}
         {loading && (
           <div className="space-y-3 py-2">
-            <div className="h-24 rounded-2xl bg-[#F5F5F7] animate-pulse" />
-            <div className="h-36 rounded-2xl bg-[#F5F5F7] animate-pulse" />
-            <p className="text-center text-xs text-[#6E6E73]">
+            <div className="h-24 rounded-2xl bg-mist animate-pulse" />
+            <div className="h-36 rounded-2xl bg-mist animate-pulse" />
+            <p className="text-center text-xs text-muted">
               Đang thu thập bài viết mới nhất &amp; tổng hợp lỗi phổ biến cho &ldquo;{query}&rdquo;...
             </p>
           </div>
@@ -151,7 +152,7 @@ export const DeviceInsightsModal = ({ open, onClose, deviceName = "", category =
         {!loading && insight && (
           <div className="space-y-6">
             {/* Trend Summary Card */}
-            <div className="rounded-[22px] bg-[#111111] text-white p-6 space-y-4">
+            <div className="rounded-2xl bg-[#111111] text-white p-6 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#A1A1A6]">
                 <span className="inline-flex items-center gap-2 text-white font-medium">
                   <span className={`w-2 h-2 rounded-full ${trend.dot}`} />
@@ -163,7 +164,7 @@ export const DeviceInsightsModal = ({ open, onClose, deviceName = "", category =
                     type="button"
                     onClick={refresh}
                     title="Quét dữ liệu mới nhất"
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-white text-[11px] cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs cursor-pointer"
                   >
                     <RefreshCw className="w-3 h-3" />
                     <span>Quét mới</span>
@@ -182,21 +183,9 @@ export const DeviceInsightsModal = ({ open, onClose, deviceName = "", category =
 
               <div className="grid grid-cols-3 gap-3 pt-3 border-t border-white/10 text-xs">
                 <div>
-                  <div className="text-[#86868B]">Bài viết đã quét</div>
+                  <div className="text-muted">Bài viết đã quét</div>
                   <div className="text-base font-semibold mt-0.5 tabular-nums">
                     {insight.articleCount}
-                  </div>
-                </div>
-                <div>
-                  <div className="text-[#86868B]">Phiếu BH nội bộ</div>
-                  <div className="text-base font-semibold mt-0.5 tabular-nums">
-                    {insight.internalStats?.totalTickets || 0}
-                  </div>
-                </div>
-                <div>
-                  <div className="text-[#86868B]">30 ngày gần đây</div>
-                  <div className="text-base font-semibold mt-0.5 tabular-nums">
-                    {insight.internalStats?.recent30d || 0} phiếu
                   </div>
                 </div>
               </div>
@@ -204,29 +193,29 @@ export const DeviceInsightsModal = ({ open, onClose, deviceName = "", category =
 
             {/* Top Common Issues */}
             <div className="space-y-3">
-              <h5 className="text-xs font-semibold text-[#6E6E73] uppercase tracking-wider">
+              <h5 className="text-xs font-semibold text-muted uppercase tracking-wider">
                 Lỗi gặp nhiều nhất gần đây
               </h5>
               <div className="space-y-2.5">
                 {(insight.topCommonIssues || []).map((issue, idx) => (
                   <div
                     key={`${issue.title}-${idx}`}
-                    className="rounded-2xl bg-[#F5F5F7] p-4 space-y-2"
+                    className="rounded-2xl bg-mist p-4 space-y-2"
                   >
                     <div className="flex items-center justify-between gap-3">
-                      <span className="text-sm font-semibold text-[#1D1D1F]">{issue.title}</span>
-                      <span className="font-mono text-xs font-semibold text-[#1D1D1F] shrink-0">
+                      <span className="text-sm font-semibold text-ink">{issue.title}</span>
+                      <span className="font-mono text-xs font-semibold text-ink shrink-0">
                         {issue.sharePercent}%
                       </span>
                     </div>
                     <div className="h-1.5 rounded-full bg-black/[0.07] overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-[#1D1D1F]"
+                        className="h-full rounded-full bg-brand"
                         style={{ width: `${Math.min(100, issue.sharePercent)}%` }}
                       />
                     </div>
                     {issue.symptoms && (
-                      <p className="text-xs text-[#6E6E73] leading-relaxed">{issue.symptoms}</p>
+                      <p className="text-xs text-muted leading-relaxed">{issue.symptoms}</p>
                     )}
                   </div>
                 ))}
@@ -236,13 +225,13 @@ export const DeviceInsightsModal = ({ open, onClose, deviceName = "", category =
             {/* Pre-expiry Checklist */}
             {insight.preExpiryChecklist?.length > 0 && (
               <div className="space-y-2.5">
-                <h5 className="text-xs font-semibold text-[#6E6E73] uppercase tracking-wider">
+                <h5 className="text-xs font-semibold text-muted uppercase tracking-wider">
                   Nên kiểm tra trước khi hết hạn bảo hành
                 </h5>
                 <div className="rounded-2xl border border-black/[0.08] p-4 space-y-2">
                   {insight.preExpiryChecklist.map((tip, i) => (
-                    <div key={i} className="flex items-start gap-2.5 text-xs text-[#1D1D1F]">
-                      <Check className="w-3.5 h-3.5 text-[#1D1D1F] shrink-0 mt-0.5" />
+                    <div key={i} className="flex items-start gap-2.5 text-xs text-ink">
+                      <Check className="w-3.5 h-3.5 text-ink shrink-0 mt-0.5" />
                       <span className="leading-relaxed">{tip}</span>
                     </div>
                   ))}
@@ -253,7 +242,7 @@ export const DeviceInsightsModal = ({ open, onClose, deviceName = "", category =
             {/* Real Cited Articles */}
             {insight.sources?.length > 0 && (
               <div className="space-y-2.5">
-                <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[#6E6E73] uppercase tracking-wider">
+                <div className="flex items-center justify-between gap-2 text-xs font-semibold text-muted uppercase tracking-wider">
                   <span className="inline-flex items-center gap-1.5">
                     <Newspaper className="w-3.5 h-3.5" />
                     <span>
@@ -261,11 +250,12 @@ export const DeviceInsightsModal = ({ open, onClose, deviceName = "", category =
                     </span>
                   </span>
                   {insight.brandDetected && (
-                    <span className="text-[11px] font-medium normal-case tracking-normal text-[#1D1D1F]">
+                    <span className="text-xs font-medium normal-case tracking-normal text-ink">
                       Nguồn ưu tiên: {insight.brandDetected}
                     </span>
                   )}
                 </div>
+                <Link className="ops-text-link" to={"/news?device=" + encodeURIComponent(insight.deviceName || query)}>Mở bản tin thiết bị ↗</Link>
                 <div className="divide-y divide-black/[0.06] rounded-2xl border border-black/[0.08] px-4">
                   {insight.sources.map((src, i) => {
                     const channelLabel =
@@ -285,11 +275,11 @@ export const DeviceInsightsModal = ({ open, onClose, deviceName = "", category =
                         className="py-3 flex items-start justify-between gap-3 hover:opacity-75 transition-opacity"
                       >
                         <div className="min-w-0 space-y-1">
-                          <div className="text-xs font-medium text-[#1D1D1F] line-clamp-2">
+                          <div className="text-xs font-medium text-ink line-clamp-2">
                             {src.title}
                           </div>
-                          <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#86868B]">
-                            <span className="font-medium text-[#1D1D1F]">{channelLabel}</span>
+                          <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+                            <span className="font-medium text-ink">{channelLabel}</span>
                             <span>·</span>
                             <span>{src.source}</span>
                             {src.publishedAt && (
@@ -300,7 +290,7 @@ export const DeviceInsightsModal = ({ open, onClose, deviceName = "", category =
                             )}
                           </div>
                         </div>
-                        <ExternalLink className="w-3.5 h-3.5 text-[#86868B] shrink-0 mt-0.5" />
+                        <ExternalLink className="w-3.5 h-3.5 text-muted shrink-0 mt-0.5" />
                       </a>
                     );
                   })}

@@ -25,6 +25,10 @@ const createTicketSchema = Joi.object({
   }),
   customerEmail: Joi.string().trim().allow("").optional(),
   customerAddress: Joi.string().trim().allow("").optional(),
+  userCoords: Joi.object({
+    lat: Joi.number().min(-90).max(90).required(),
+    lng: Joi.number().min(-180).max(180).required(),
+  }).optional(),
   productSku: Joi.string().trim().allow("").optional(),
   productName: Joi.string().trim().min(2).required().messages({
     "string.min": "Tên sản phẩm cần tối thiểu 2 ký tự.",

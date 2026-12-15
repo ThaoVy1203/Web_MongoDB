@@ -58,7 +58,7 @@ const getMe = async (req, res, next) => {
 
 const logout = async (req, res, next) => {
   try {
-    await authService.logout(req.user?.userId);
+    await authService.logout(req.user.userId, req.user.sessionId);
     res.status(StatusCodes.OK).json({
       success: true,
       message: "Đã đăng xuất an toàn.",

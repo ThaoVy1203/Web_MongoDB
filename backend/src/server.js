@@ -3,7 +3,6 @@ import cors from "cors";
 import { env } from "./config/env.js";
 import { CONNECT_DB } from "./config/mongodb.js";
 import { APIs_V1 } from "./routes/v1/index.js";
-import { seedInitialDatabase } from "./services/seedService.js";
 import {
   errorHandlingMiddleware,
   notFoundHandler,
@@ -31,7 +30,6 @@ const START_SERVER = () => {
 };
 
 CONNECT_DB()
-  .then(() => seedInitialDatabase({ force: false }))
   .then(() => START_SERVER())
   .catch((error) => {
     console.error("❌ Failed to start server:", error.message);

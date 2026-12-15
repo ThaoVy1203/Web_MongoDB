@@ -1,0 +1,131 @@
+.locator { --line:#e1e2df; --orange:#ff712f; --muted:#626562; color:#151617; overflow-wrap:anywhere; font-size:14px; }
+.locator-heading,.locator-mini header,.locator-expiry,.locator-provider,.locator-current,.locator-area,.locator-location form,.locator-gps,.locator-route,.locator-actions,.locator-place,.locator-external,.locator-mini header a,.locator-provider button,.locator-list button,.locator-expiry span,.locator-legend,.locator-or {
+  display:flex; align-items:center; gap:10px;
+}
+.locator-heading,.locator-mini header,.locator-place { justify-content:space-between; flex-wrap:wrap; }
+.locator-heading .ops-kicker { margin-bottom:8px; }
+.locator-heading h1 { line-height:1.14; }
+.locator-heading a span { font-size:19px; line-height:1; }
+.locator-layout { display:grid; grid-template-columns:minmax(330px, .55fr) minmax(0,1fr); gap:24px; }
+.locator-panel,.locator-results,.locator-none,.locator-loading,.locator-mini { background:white; border:1px solid var(--line); border-radius:22px; box-shadow:0 5px 24px #16171305; }
+.locator-panel { align-self:start; padding:clamp(20px,2.1vw,32px); }
+.locator h3,.locator-mini h2 { font-size:18px; letter-spacing:-.035em; font-weight:650; line-height:1.3; }
+.locator svg { flex-shrink:0; }
+.locator-device { padding-bottom:25px; margin-bottom:24px; border-bottom:1px solid var(--line); }
+.locator-select,.locator-location form { position:relative; margin-top:16px; }
+.workspace .locator-select select,.workspace .locator-location input { width:100%; height:52px; padding:0 40px 0 44px; background:#fafaf8; }
+.workspace .locator-select select { appearance:none; text-overflow:ellipsis; font-weight:600; cursor:pointer; }
+.locator-select svg,.locator-location form svg:first-child { position:absolute; top:50%; transform:translateY(-50%); left:14px; pointer-events:none; }
+.locator-select svg:last-child { left:auto; right:14px; }
+.locator-expiry { justify-content:space-between; gap:5px; flex-wrap:wrap; font-size:13px; color:var(--muted); margin:12px 0 22px; }
+.locator-expiry span { font-weight:600; gap:6px; font-size:12px; border-radius:20px; padding:5px 10px; background:#eee; }
+.locator-expiry[data-state=expiring] span { background:#fff0df; color:#a63a05; }
+.locator-expiry[data-state=active] span { background:#e9f6ee; color:#116241; }
+.locator-provider strong { font-weight:600; }
+.locator-provider button,.locator-current button { flex-shrink:0; margin-left:auto; gap:5px; color:#545754; font-weight:550; font-size:13px; padding:6px; }
+.locator-provider button:hover,.locator-current button:hover,.locator-external:hover { color:#ac3b08; }
+.locator-gps,.locator-route { justify-content:center; font-weight:600; padding:14px 20px; border-radius:12px; transition:background .2s; }
+.locator-gps { background:#161718; color:white; width:100%; margin:16px 0; }
+.locator-gps svg { color:#ff884f; }
+.locator-gps:hover { background:#333; }
+.locator-or { justify-content:center; font-size:12px; color:var(--muted); }
+.locator-or:before,.locator-or:after { content:""; height:1px; flex:1; background:var(--line); }
+.locator-location form button { position:absolute; right:6px; width:40px; height:40px; border-radius:9px; background:var(--orange); }
+.locator-location form button:disabled { background:#ebebe8; color:#676865; }
+.locator-location form button svg:first-child { left:11px; }
+.locator-location p { font-size:12px; margin-top:13px; line-height:1.6; color:var(--muted); }
+.locator-location p[role=alert] { color:#a53907; }
+.locator-location .locator-privacy { margin-top:20px; }
+.locator-privacy a { text-decoration:underline; text-underline-offset:2px; }
+.locator-area { width:100%; text-align:left; padding:12px 4px; border-bottom:1px solid var(--line); }
+.locator-area:hover,.locator-list button:hover { background:#f7f7f4; }
+.locator-area svg:last-child { margin-left:auto; }
+.locator-current { margin-top:16px; }
+.locator-current svg { color:#b4430b; }
+.locator-current small,.locator-list small { display:block; color:var(--muted); font-size:12px; margin-top:3px; }
+.locator-intro { position:relative; overflow:hidden; isolation:isolate; border-radius:22px; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; background:#0c0d0e; color:white; padding:36px; min-height:480px; }
+.locator-intro img { position:absolute; z-index:-1; top:1%; height:69%; width:100%; object-fit:contain; mix-blend-mode:lighten; }
+.locator-intro > div { width:100%; text-align:center; }
+.locator-intro .ops-kicker { justify-content:center; color:#efefef; }
+.locator-intro h3,.locator-none h3 { font-size:clamp(24px,2.2vw,34px); margin:12px 0 8px; }
+.locator-intro p { max-width:410px; margin:auto; line-height:1.6; color:#b7babc; }
+.locator-none,.locator-loading { display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:14px; padding:28px; }
+.locator-none > svg,.locator-loading svg { color:#c64a10; }
+.locator-results { overflow:hidden; align-self:start; }
+.locator-map { height:clamp(300px,37vh,460px); position:relative; isolation:isolate; background:#e0e5df; }
+.locator-canvas { height:100%; width:100%; }
+.locator-map .leaflet-tile-pane { filter:saturate(.48) contrast(.95); }
+.locator-legend,.locator-zoom,.locator-error { position:absolute; top:14px; left:14px; z-index:1000; border-radius:10px; background:white; box-shadow:0 2px 12px #15161620; font-size:12px; font-weight:600; }
+.locator-legend { padding:9px 12px; gap:7px; pointer-events:none; }
+.locator-legend span,.locator-dot { background:#2871dc; border-radius:50%; height:10px; width:10px; }
+.locator-dot { border:3px solid white; box-shadow:0 0 0 10px #397cf42b,0 2px 7px #0004; }
+.locator-zoom { left:auto; right:14px; overflow:hidden; }
+.locator-zoom button,.locator-actions button { display:grid; place-items:center; width:40px; height:40px; }
+.locator-zoom svg { width:18px; }
+.locator-zoom button + button { border-top:1px solid var(--line); }
+.locator-zoom button:hover,.locator-actions button:hover { background:#f1f1ee; }
+.locator-error { top:auto; bottom:24px; right:14px; padding:8px; }
+.locator-pin span { display:grid; place-items:center; height:100%; background:#161718; color:white; border:2px solid white; box-shadow:0 3px 8px #0004; font-size:15px; font-weight:700; border-radius:50%; }
+.locator-pin.is-current span { background:var(--orange); color:#101010; transform:scale(1.16); box-shadow:0 0 0 6px #ff712f47,0 3px 10px #0003; }
+.locator-place { padding:21px 24px; gap:16px; }
+.locator-place > div:first-child { flex:1 1 210px; }
+.locator-label { color:#ad3e07; font-weight:650; font-size:13px; }
+.locator-label span { margin:0 4px; }
+.locator-place h3 { font-size:24px; margin:4px 0; }
+.locator-place p,.locator-foot p,.locator-none p { color:var(--muted); line-height:1.55; }
+.locator-actions { flex-wrap:wrap; gap:8px; max-width:210px; }
+.locator-actions button { border:1px solid var(--line); border-radius:12px; width:46px; height:46px; }
+.locator-route { padding:13px 18px; background:var(--orange); }
+.locator-route:hover { background:#ff884e; }
+.locator-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr)); gap:9px; padding:0 24px 18px; }
+.locator-list button { position:relative; padding:13px 12px; text-align:left; border:1px solid var(--line); border-radius:12px; font-size:13px; align-items:flex-start; }
+.locator-list button[aria-pressed=true] { border-color:#ef6e33; background:#fff6ef; }
+.locator-list button span { display:grid; place-items:center; flex-shrink:0; border-radius:50%; width:22px; height:22px; background:#191a1b; color:white; font-size:12px; font-weight:600; }
+.locator-list button[aria-pressed=true] span { color:black; background:var(--orange); }
+.locator-list button div { min-width:0; }
+.locator-list b,.locator-list small { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.locator-list strong { position:absolute; bottom:12px; left:44px; font-weight:600; }
+.locator-list small { margin-bottom:24px; }
+.locator-foot { padding:14px 24px; border-top:1px solid var(--line); font-size:12px; }
+.locator-external,.locator-mini header a { display:inline-flex; font-weight:600; gap:4px; margin-top:8px; }
+.locator-mini { padding:22px; }
+.locator-mini header { margin-bottom:18px; }
+.locator-mini .locator-panel,.locator-mini .locator-results { padding:0; border:0; box-shadow:none; }
+.locator-mini .locator-device { padding-bottom:12px; margin-bottom:12px; }
+.locator-mini .locator-intro { min-height:300px; }
+.locator-mini .locator-intro img { height:55%; }
+.locator-mini .locator-intro h3 { font-size:21px; }
+@media(prefers-reduced-motion:no-preference) {
+  .locator-intro img,.locator-place { animation:locator-in .5s ease-out; }
+  .locator-pin span { transition:transform .18s; }
+  @keyframes locator-in { from { transform:translateY(8px); opacity:0; } }
+}
+@media(max-width:900px) {
+  .locator-layout { grid-template-columns:minmax(0,1fr); gap:16px; }
+  .locator-intro { min-height:320px; padding:22px; }
+  .locator-intro img { height:55%; }
+  .locator-intro .ops-kicker { display:none; }
+  .locator-panel { display:grid; grid-template-columns:1fr 1fr; gap:22px; }
+  .locator-device { border:0; margin:0; padding:0; min-width:0; }
+  .locator-location { min-width:0; }
+}
+@media(max-width:680px) {
+  .locator-heading a.ops-outline { display:none; }
+  .locator-panel { display:block; padding:18px; }
+  .locator-device { border-bottom:1px solid var(--line); margin-bottom:16px; padding-bottom:14px; }
+  .locator-mini { padding:14px; }
+  .locator-mini .locator-intro { display:none; }
+  .locator-location .locator-privacy { margin-top:12px; }
+  .locator-expiry { margin-bottom:10px; }
+  .locator-select,.locator-location form { margin-top:10px; }
+  .locator-place,.locator-foot { padding:16px; }
+  .locator-list { grid-template-columns:minmax(0,1fr); padding:0 16px 16px; }
+  .locator-list button { min-width:0; }
+  .locator-list button { align-items:center; }
+  .locator-list small { margin-bottom:0; }
+  .locator-list strong { position:static; margin-left:auto; white-space:nowrap; }
+  .locator-map { height:280px; }
+  .locator-intro { min-height:290px; padding:18px; }
+  .locator-actions { max-width:none; width:100%; }
+  .locator-route { flex:1; }
+}

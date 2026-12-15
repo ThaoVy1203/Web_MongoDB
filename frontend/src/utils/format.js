@@ -38,7 +38,7 @@ export const getRecordStatusMeta = (status, daysRemaining) => {
   if (status === "rejected") {
     return {
       label: "Đã thu hồi",
-      badgeClass: "text-[#6E6E73] bg-[#F5F5F7]",
+      badgeClass: "text-rose-800 bg-rose-50",
       dotClass: "bg-rose-500",
       barClass: "bg-rose-500",
     };
@@ -46,7 +46,7 @@ export const getRecordStatusMeta = (status, daysRemaining) => {
   if (status === "expired" || (typeof daysRemaining === "number" && daysRemaining < 0)) {
     return {
       label: typeof daysRemaining === "number" ? `Hết hạn ${Math.abs(daysRemaining)} ngày` : "Đã hết hạn",
-      badgeClass: "text-[#6E6E73] bg-[#F5F5F7]",
+      badgeClass: "text-slate-700 bg-slate-100",
       dotClass: "bg-neutral-400",
       barClass: "bg-neutral-400",
     };
@@ -54,16 +54,16 @@ export const getRecordStatusMeta = (status, daysRemaining) => {
   if (status === "expiring" || (typeof daysRemaining === "number" && daysRemaining <= 30)) {
     return {
       label: typeof daysRemaining === "number" ? `Còn ${daysRemaining} ngày` : "Sắp hết hạn",
-      badgeClass: "text-[#1D1D1F] bg-[#F5F5F7]",
+      badgeClass: "text-amber-900 bg-amber-100",
       dotClass: "bg-amber-500",
       barClass: "bg-amber-500",
     };
   }
   return {
     label: typeof daysRemaining === "number" ? `Còn ${daysRemaining} ngày` : "Còn hiệu lực",
-    badgeClass: "text-[#1D1D1F] bg-[#F5F5F7]",
+    badgeClass: "text-emerald-800 bg-emerald-50",
     dotClass: "bg-emerald-500",
-    barClass: "bg-[#1D1D1F]",
+    barClass: "bg-emerald-500",
   };
 };
 
@@ -71,39 +71,39 @@ export const getTicketStatusMeta = (status) => {
   switch (status) {
     case "Tiếp nhận":
       return {
-        badgeClass: "text-[#6E6E73] bg-[#F5F5F7]",
+        badgeClass: "text-slate-700 bg-slate-100",
         dotClass: "bg-neutral-400",
       };
     case "Đang kiểm tra":
       return {
-        badgeClass: "text-[#1D1D1F] bg-[#F5F5F7]",
+        badgeClass: "text-sky-800 bg-sky-100",
         dotClass: "bg-sky-500",
       };
     case "Chờ linh kiện":
     case "Chờ duyệt":
       return {
-        badgeClass: "text-[#1D1D1F] bg-[#F5F5F7]",
+        badgeClass: "text-amber-900 bg-amber-100",
         dotClass: "bg-amber-500",
       };
     case "Đang sửa chữa":
       return {
-        badgeClass: "text-[#1D1D1F] bg-[#F5F5F7]",
+        badgeClass: "text-blue-800 bg-blue-100",
         dotClass: "bg-[#0071E3]",
       };
     case "Đã sửa xong":
     case "Đã trả khách":
       return {
-        badgeClass: "text-[#1D1D1F] bg-[#F5F5F7]",
+        badgeClass: "text-emerald-800 bg-emerald-50",
         dotClass: "bg-emerald-500",
       };
     case "Từ chối bảo hành":
       return {
-        badgeClass: "text-[#6E6E73] bg-[#F5F5F7]",
+        badgeClass: "text-rose-800 bg-rose-50",
         dotClass: "bg-rose-500",
       };
     default:
       return {
-        badgeClass: "text-[#6E6E73] bg-[#F5F5F7]",
+        badgeClass: "text-slate-700 bg-slate-100",
         dotClass: "bg-neutral-400",
       };
   }

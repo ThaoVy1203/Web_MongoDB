@@ -28,9 +28,9 @@ export const Modal = ({ open, onClose, title, subtitle, maxWidth = "max-w-xl", c
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.98, y: 8 }}
             transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-            className={`relative w-full ${maxWidth} max-h-[90vh] overflow-y-auto rounded-[28px] bg-white border border-neutral-200 shadow-2xl shadow-black/15`}
+            className={`relative flex flex-col w-full ${maxWidth} max-h-[90dvh] overflow-hidden rounded-[28px] bg-white border border-neutral-200 shadow-2xl shadow-black/15`}
           >
-            <div className="sticky top-0 z-10 flex items-start justify-between gap-4 px-7 py-5 bg-white/95 backdrop-blur border-b border-neutral-100">
+            <div className="shrink-0 flex items-start justify-between gap-4 px-5 sm:px-7 py-5 bg-white border-b border-neutral-100">
               <div>
                 <h3 className="text-lg font-bold tracking-tight text-[#0A0A0A]">{title}</h3>
                 {subtitle && <p className="text-xs text-neutral-500 mt-0.5">{subtitle}</p>}
@@ -43,7 +43,7 @@ export const Modal = ({ open, onClose, title, subtitle, maxWidth = "max-w-xl", c
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="p-7">{children}</div>
+            <div className="min-h-0 overflow-y-auto overscroll-contain mb-4 p-4 sm:p-7">{children}</div>
           </motion.div>
         </div>
       )}

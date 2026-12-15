@@ -4,17 +4,24 @@ import { authApi } from "../api/client";
 const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(() => {
-    try {
-      const saved = localStorage.getItem("wops_user");
-      return saved ? JSON.parse(saved) : null;
-    } catch {
-      return null;
-    }
-  });
+  const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    const expire = () => setUser(null);
+    const sync = event => {
+      if (!event.key || event.key === "wops_access_token") window.location.reload();
+    };
+    window.addEventListener("wops-expired", expire);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener("wops-expired", expire);
+      window.removeEventListener("storage", sync);
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
     const token = localStorage.getItem("wops_access_token");
     if (!token) {
       setLoading(false);
@@ -23,16 +30,19 @@ export const AuthProvider = ({ children }) => {
     authApi
       .me()
       .then((res) => {
+        if (!active) return;
         setUser(res.data);
         localStorage.setItem("wops_user", JSON.stringify(res.data));
       })
       .catch(() => {
+        if (!active) return;
         localStorage.removeItem("wops_access_token");
         localStorage.removeItem("wops_refresh_token");
         localStorage.removeItem("wops_user");
         setUser(null);
       })
-      .finally(() => setLoading(false));
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
   }, []);
 
   const login = async (credentials) => {
@@ -66,7 +76,6 @@ export const AuthProvider = ({ children }) => {
       value={{
         user,
         loading,
-        isAdmin: user?.role === "admin",
         login,
         register,
         logout,

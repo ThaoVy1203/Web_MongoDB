@@ -3,17 +3,8 @@ import { recordService } from "../services/recordService.js";
 
 const list = async (req, res, next) => {
   try {
-    const { status = "all", q = "", mine } = req.query;
-    const isCustomerMine = mine === "true" && req.user && req.user.role === "customer";
-    const scope = isCustomerMine
-      ? {
-          customerCode: req.user.customerCode,
-          email: req.user.email,
-          phone: req.user.phone || "",
-          strictMine: true,
-        }
-      : {};
-    const result = await recordService.listRecords({ status, q, ...scope });
+    const { status, q } = req.query;
+    const result = await recordService.listRecords({ status, q }, req.user);
     res.status(StatusCodes.OK).json({
       success: true,
       data: result.records,
@@ -27,7 +18,7 @@ const list = async (req, res, next) => {
 const lookup = async (req, res, next) => {
   try {
     const query = req.query.q || req.query.serial || req.query.code || "";
-    const device = await recordService.lookupDevice(query);
+    const device = await recordService.lookupDevice(query, req.user);
     res.status(StatusCodes.OK).json({
       success: true,
       found: Boolean(device),
@@ -40,7 +31,7 @@ const lookup = async (req, res, next) => {
 
 const batchCheck = async (req, res, next) => {
   try {
-    const results = await recordService.batchCheckSerials(req.body?.serials || "");
+    const results = await recordService.batchCheckSerials(req.body?.serials || "", req.user);
     res.status(StatusCodes.OK).json({
       success: true,
       data: results,
@@ -52,7 +43,7 @@ const batchCheck = async (req, res, next) => {
 
 const detail = async (req, res, next) => {
   try {
-    const record = await recordService.getRecordDetail(req.params.id);
+    const record = await recordService.getRecordDetail(req.params.id, req.user);
     res.status(StatusCodes.OK).json({
       success: true,
       data: record,
@@ -77,7 +68,7 @@ const create = async (req, res, next) => {
 
 const renew = async (req, res, next) => {
   try {
-    const updated = await recordService.renewRecord(req.params.id, req.body);
+    const updated = await recordService.renewRecord(req.params.id, req.body, req.user);
     res.status(StatusCodes.OK).json({
       success: true,
       message: `Đã gia hạn chứng nhận ${updated.wbCode} thành công!`,
@@ -90,7 +81,7 @@ const renew = async (req, res, next) => {
 
 const update = async (req, res, next) => {
   try {
-    const updated = await recordService.updateRecord(req.params.id, req.body);
+    const updated = await recordService.updateRecord(req.params.id, req.body, req.user);
     res.status(StatusCodes.OK).json({
       success: true,
       message: "Cập nhật hồ sơ chứng nhận thành công!",
@@ -103,7 +94,7 @@ const update = async (req, res, next) => {
 
 const remove = async (req, res, next) => {
   try {
-    await recordService.deleteRecord(req.params.id);
+    await recordService.deleteRecord(req.params.id, req.user);
     res.status(StatusCodes.OK).json({
       success: true,
       message: "Đã xóa hồ sơ chứng nhận bảo hành.",

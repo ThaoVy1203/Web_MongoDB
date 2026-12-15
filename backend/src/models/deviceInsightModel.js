@@ -18,12 +18,6 @@ const deviceInsightSchema = new mongoose.Schema(
     },
     trendHeadline: { type: String, default: "" },
     trendSummary: { type: String, default: "" },
-    internalStats: {
-      totalTickets: { type: Number, default: 0 },
-      recent30d: { type: Number, default: 0 },
-      previous30d: { type: Number, default: 0 },
-      changePercent: { type: Number, default: 0 },
-    },
     topCommonIssues: [
       {
         title: { type: String, default: "" },

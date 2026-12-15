@@ -85,8 +85,8 @@ export const CertificateStudioModal = ({ open, onClose, record }) => {
           Icon: AlertTriangle,
         }
       : {
-          label: "Đã ký số xác thực",
-          stamp: "✓ ĐÃ XÁC THỰC BỞI HỆ THỐNG WARRANTYOPS",
+          label: "Còn hiệu lực",
+          stamp: "HỒ SƠ LƯU TẠI WARRANTYOPS",
           stampColor: theme.accent,
           cls: theme.badgeClass,
           Icon: CheckCircle2,
@@ -117,7 +117,6 @@ export const CertificateStudioModal = ({ open, onClose, record }) => {
     };
     window.addEventListener("afterprint", cleanup);
     window.print();
-    setTimeout(cleanup, 1500);
   };
 
   const handleDownloadPng = async () => {
@@ -163,7 +162,7 @@ export const CertificateStudioModal = ({ open, onClose, record }) => {
 
       ctx.fillStyle = theme.textPrimary;
       ctx.font = "800 44px Inter, -apple-system, sans-serif";
-      ctx.fillText("GIẤY CHỨNG NHẬN BẢO HÀNH ĐIỆN TỬ", 90, 175, 1200);
+      ctx.fillText("THẺ BẢO HÀNH ĐIỆN TỬ", 90, 175, 1200);
 
       ctx.fillStyle = theme.textMuted;
       ctx.font = "500 20px Inter, -apple-system, sans-serif";
@@ -187,13 +186,14 @@ export const CertificateStudioModal = ({ open, onClose, record }) => {
         ["THIẾT BỊ ĐƯỢC BẢO VỆ", record.productName],
         ["SỐ SERIAL / ĐỊNH DANH", record.serialNumber],
         ["CHỦ SỞ HỮU ĐĂNG KÝ", `${record.customerName} (${record.customerPhone || "Đã xác thực"})`],
+        ["ĐƠN VỊ BẢO HÀNH", record.warrantyProvider || "Chưa bổ sung"],
         ["GÓI CHÍNH SÁCH", record.packageName || "Bảo hành Chính hãng Tiêu chuẩn"],
         ["NGÀY KÍCH HOẠT", formatDateVN(record.purchaseDate)],
         ["HIỆU LỰC ĐẾN NGÀY", formatDateVN(record.endDate)],
       ];
 
       rows.forEach(([label, val], idx) => {
-        const y = 315 + idx * 68;
+        const y = 305 + idx * 58;
         ctx.fillStyle = theme.textMuted;
         ctx.font = "600 16px Inter, -apple-system, sans-serif";
         ctx.fillText(label, 90, y, 260);
@@ -284,10 +284,10 @@ export const CertificateStudioModal = ({ open, onClose, record }) => {
             <div className="space-y-1.5">
               <div className="inline-flex items-center gap-2 text-xs font-semibold tracking-wider uppercase opacity-85">
                 <ShieldCheck className={`w-4 h-4 ${theme.accentTextClass}`} />
-                <span>WarrantyOps Official Digital Document</span>
+                <span>WarrantyOps · Hồ sơ cá nhân</span>
               </div>
               <h4 className="text-xl sm:text-2xl font-extrabold tracking-tight">
-                Giấy Chứng Nhận Bảo Hành Số
+                Thẻ bảo hành điện tử
               </h4>
               <p className="text-xs opacity-70 font-mono">
                 Mã lưu trữ: {record.wbCode} · Kênh cấp: {record.activationChannel || "WEB"}
@@ -340,8 +340,9 @@ export const CertificateStudioModal = ({ open, onClose, record }) => {
               </div>
 
               <div className="pt-2 text-xs opacity-75 leading-relaxed">
+                <div>Đơn vị bảo hành: <strong>{record.warrantyProvider || "Chưa bổ sung"}</strong></div>
                 Gói áp dụng: <span className="font-semibold">{record.packageName}</span> —{" "}
-                {record.commitText || "Thay thế linh kiện chính hãng toàn quốc."}
+                {record.commitText || "Đối chiếu điều kiện trên giấy bảo hành gốc."}
               </div>
             </div>
 

@@ -149,7 +149,8 @@ const createTicket = async (payload, currentUser = null) => {
   const aiMatch = analyzeAddressForBranch(
     payload.customerAddress || linkedRecord?.customerAddress || "",
     safeCategory,
-    payload.issueDescription
+    payload.issueDescription,
+    payload.userCoords
   );
 
   // Cho phép người dùng chọn chi nhánh ưu tiên (VD: chọn trạm dự phòng hoặc từ AI card)

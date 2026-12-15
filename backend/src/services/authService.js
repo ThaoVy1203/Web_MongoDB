@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+import { WarrantyRecord } from "../models/warrantyRecordModel.js";
 import { StatusCodes } from "http-status-codes";
 import ApiError from "../utils/apiError.js";
 import { jwtConfig } from "../config/jwt.js";
@@ -5,6 +7,7 @@ import { User } from "../models/userModel.js";
 import { Customer } from "../models/customerModel.js";
 
 const buildPayload = (user) => ({
+  sessionId: randomUUID(),
   userId: String(user._id),
   fullname: user.fullname,
   email: user.email,
@@ -19,13 +22,14 @@ const stripPhoneDigits = (str = "") => String(str).replace(/\D/g, "");
 const generateUniqueCustomerCode = async () => {
   for (let i = 0; i < 6; i += 1) {
     const code = `KH-${Math.floor(10000 + Math.random() * 89999)}`;
-    const [uExists, cExists] = await Promise.all([
+    const [uExists, cExists, hasRecords] = await Promise.all([
       User.exists({ customerCode: code }),
+      WarrantyRecord.exists({ customerCode: code }),
       Customer.exists({ customerCode: code }),
     ]);
-    if (!uExists && !cExists) return code;
+    if (!uExists && !cExists && !hasRecords) return code;
   }
-  return `KH-${Date.now().toString().slice(-6)}`;
+  throw new ApiError(503, "Chưa cấp được mã khách hàng. Vui lòng thử lại.");
 };
 
 const login = async ({ identifier, email, password }) => {
@@ -64,7 +68,7 @@ const login = async ({ identifier, email, password }) => {
   const access_token = jwtConfig.generateAccessToken(payload);
   const refresh_token = jwtConfig.generateRefreshToken(payload);
 
-  await User.findByIdAndUpdate(user._id, { refresh_token });
+  await User.findByIdAndUpdate(user._id, { refresh_token, sessionId: payload.sessionId });
 
   return {
     user: user.toJSON(),
@@ -134,7 +138,7 @@ const register = async ({ fullname, email, phone = "", password }) => {
   const access_token = jwtConfig.generateAccessToken(payload);
   const refresh_token = jwtConfig.generateRefreshToken(payload);
 
-  await User.findByIdAndUpdate(createdUser._id, { refresh_token });
+  await User.findByIdAndUpdate(createdUser._id, { refresh_token, sessionId: payload.sessionId });
 
   return {
     user: createdUser.toJSON(),
@@ -154,6 +158,7 @@ const refreshToken = async (token) => {
     throw new ApiError(StatusCodes.UNAUTHORIZED, "Refresh token không hợp lệ hoặc đã hết hạn.");
   }
 
+  if (!decoded.sessionId) throw new ApiError(401, "Vui lòng đăng nhập lại.");
   const user = await User.findById(decoded.userId).select("+refresh_token");
   if (!user || user.refresh_token !== token) {
     throw new ApiError(StatusCodes.UNAUTHORIZED, "Phiên đăng nhập đã hết hiệu lực.");
@@ -162,10 +167,11 @@ const refreshToken = async (token) => {
     throw new ApiError(StatusCodes.FORBIDDEN, "Tài khoản này đang bị tạm khóa.");
   }
 
-  const payload = buildPayload(user);
+  const payload = { ...buildPayload(user), sessionId: decoded.sessionId };
   const access_token = jwtConfig.generateAccessToken(payload);
   const refresh_token = jwtConfig.generateRefreshToken(payload);
-  await User.findByIdAndUpdate(user._id, { refresh_token });
+  const updated = await User.findOneAndUpdate({ _id: user._id, sessionId: decoded.sessionId, refresh_token: token }, { refresh_token });
+  if (!updated) throw new ApiError(401, "Phiên đã hết hạn.");
 
   return { access_token, refresh_token };
 };
@@ -181,9 +187,9 @@ const getMe = async (userId) => {
   return user.toJSON();
 };
 
-const logout = async (userId) => {
+const logout = async (userId, sessionId) => {
   if (userId) {
-    await User.findByIdAndUpdate(userId, { refresh_token: null });
+    await User.updateOne({ _id: userId, sessionId }, { refresh_token: null, sessionId: null });
   }
   return { ok: true };
 };

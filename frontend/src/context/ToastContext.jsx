@@ -1,5 +1,4 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
 import { CheckCircle2, AlertCircle, AlertTriangle, Info, X } from "lucide-react";
 
 const ToastContext = createContext(null);
@@ -53,7 +52,6 @@ export const ToastProvider = ({ children }) => {
         aria-live="polite"
         className="fixed bottom-4 inset-x-4 sm:inset-x-auto sm:bottom-5 sm:right-5 z-[100] flex flex-col gap-2.5 sm:w-full max-w-md pointer-events-none no-print"
       >
-        <AnimatePresence>
           {toasts.map((item) => {
             const styles =
               item.type === "success"
@@ -64,13 +62,9 @@ export const ToastProvider = ({ children }) => {
                     ? "bg-white border-amber-200/90 text-slate-800 shadow-lg shadow-slate-900/5"
                     : "bg-white border-neutral-200 text-slate-800 shadow-lg shadow-slate-900/5";
             return (
-              <motion.div
+              <div
                 key={item.id}
-                initial={{ opacity: 0, y: 16, scale: 0.96 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 8, scale: 0.96 }}
-                transition={{ duration: 0.22 }}
-                className={`pointer-events-auto flex items-start gap-3 px-4 py-3.5 rounded-2xl border ${styles}`}
+                className={`toast-message pointer-events-auto flex items-start gap-3 px-4 py-3.5 rounded-2xl border ${styles}`}
               >
                 {item.type === "success" && (
                   <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
@@ -82,9 +76,9 @@ export const ToastProvider = ({ children }) => {
                   <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
                 )}
                 {item.type === "info" && (
-                  <Info className="w-5 h-5 text-[#0A0A0A] shrink-0 mt-0.5" />
+                  <Info className="w-5 h-5 text-brand shrink-0 mt-0.5" />
                 )}
-                <p className="text-sm font-medium leading-relaxed flex-1">{item.message}</p>
+                <p className="text-sm font-medium leading-relaxed flex-1 wrap-anywhere">{item.message}</p>
                 <button
                   type="button"
                   aria-label="Đóng thông báo"
@@ -93,10 +87,9 @@ export const ToastProvider = ({ children }) => {
                 >
                   <X className="w-4 h-4" />
                 </button>
-              </motion.div>
+              </div>
             );
           })}
-        </AnimatePresence>
       </div>
     </ToastContext.Provider>
   );

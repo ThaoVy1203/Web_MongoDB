@@ -30,6 +30,7 @@ const userSchema = new mongoose.Schema(
     staffCode: { type: String, trim: true, default: "" },
     branch: { type: String, trim: true, default: "" },
     isActive: { type: Boolean, default: true },
+    sessionId: { type: String, select: false },
     refresh_token: { type: String, select: false, default: null },
   },
   {
@@ -37,6 +38,8 @@ const userSchema = new mongoose.Schema(
     versionKey: false,
   }
 );
+
+userSchema.index({ customerCode: 1 }, { unique: true, partialFilterExpression: { customerCode: { $gt: "" } } });
 
 userSchema.pre("save", async function (next) {
   if (!this.isModified("password")) return next();
@@ -50,6 +53,7 @@ userSchema.methods.comparePassword = async function (candidate) {
 
 userSchema.methods.toJSON = function () {
   const obj = this.toObject();
+  delete obj.sessionId;
   delete obj.password;
   delete obj.refresh_token;
   return obj;

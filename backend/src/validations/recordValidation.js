@@ -12,7 +12,17 @@ const validate = (schema) => async (req, _res, next) => {
   }
 };
 
+const provider = Joi.string().trim().min(2).max(120).pattern(/[\p{L}\p{N}]/u).messages({
+  "string.base": "Tên đơn vị bảo hành không hợp lệ.",
+  "string.empty": "Vui lòng nhập đơn vị bảo hành.",
+  "string.min": "Tên đơn vị bảo hành cần ít nhất 2 ký tự.",
+  "string.max": "Tên đơn vị bảo hành tối đa 120 ký tự.",
+  "string.pattern.base": "Tên đơn vị bảo hành cần có chữ hoặc số.",
+  "any.required": "Vui lòng nhập đơn vị bảo hành.",
+});
+
 const createRecordSchema = Joi.object({
+  warrantyProvider: provider.required(),
   wbCode: Joi.string().trim().allow("").optional(),
   serialNumber: Joi.string().trim().min(3).required().messages({
     "string.min": "Số Serial/IMEI cần tối thiểu 3 ký tự.",
@@ -60,6 +70,7 @@ const batchCheckSchema = Joi.object({
 
 export const recordValidation = {
   create: validate(createRecordSchema),
+  update: validate(Joi.object({ warrantyProvider: provider }).unknown(true)),
   renew: validate(renewSchema),
   batchCheck: validate(batchCheckSchema),
 };

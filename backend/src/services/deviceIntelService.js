@@ -1,5 +1,4 @@
 import { DeviceInsight } from "../models/deviceInsightModel.js";
-import { WarrantyTicket } from "../models/warrantyTicketModel.js";
 import { IS_DB_CONNECTED } from "../config/mongodb.js";
 import { normalizeVietnamese } from "../utils/formatters.js";
 
@@ -498,52 +497,6 @@ export const filterRecentRelevantArticles = (
   return cleaned.map(({ _ts, _verifiedThread, ...rest }) => rest);
 };
 
-const collectInternalTicketStats = async (searchQuery) => {
-  if (!IS_DB_CONNECTED()) {
-    return { totalTickets: 0, recent30d: 0, previous30d: 0, changePercent: 0, sampleIssues: [] };
-  }
-  const tokens = searchQuery
-    .split(" ")
-    .filter((w) => w.length >= 2)
-    .slice(0, 3);
-  if (!tokens.length) {
-    return { totalTickets: 0, recent30d: 0, previous30d: 0, changePercent: 0, sampleIssues: [] };
-  }
-
-  const regex = new RegExp(tokens.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join(".*"), "i");
-  const tickets = await WarrantyTicket.find({ productName: regex })
-    .select("createdAt issueCategories issueDescription status")
-    .lean();
-
-  const now = Date.now();
-  const day30 = 30 * 24 * 60 * 60 * 1000;
-  let recent30d = 0;
-  let previous30d = 0;
-  const sampleIssues = [];
-
-  for (const t of tickets) {
-    const ts = new Date(t.createdAt || now).getTime();
-    if (now - ts <= day30) recent30d += 1;
-    else if (now - ts <= day30 * 2) previous30d += 1;
-    if (t.issueDescription) sampleIssues.push(t.issueDescription.slice(0, 140));
-  }
-
-  const changePercent =
-    previous30d > 0
-      ? Math.round(((recent30d - previous30d) / previous30d) * 100)
-      : recent30d > 0
-        ? 100
-        : 0;
-
-  return {
-    totalTickets: tickets.length,
-    recent30d,
-    previous30d,
-    changePercent,
-    sampleIssues: sampleIssues.slice(0, 5),
-  };
-};
-
 const getConfiguredLlmProviders = () => {
   const providers = [];
 
@@ -587,7 +540,7 @@ const extractJsonObject = (rawText = "") => {
   return JSON.parse(candidate.slice(firstBrace, lastBrace + 1));
 };
 
-const summarizeWithLlm = async ({ deviceName, category, timeframeMonths, articles, internalStats }) => {
+const summarizeWithLlm = async ({ deviceName, category, timeframeMonths, articles }) => {
   const providers = getConfiguredLlmProviders();
   if (!providers.length) return null;
 
@@ -603,10 +556,6 @@ const summarizeWithLlm = async ({ deviceName, category, timeframeMonths, article
     "Bạn là chuyên gia phân tích độ tin cậy phần cứng & dữ liệu bảo hành. Hãy đọc kỹ các bài thảo luận tiếng Anh từ cộng đồng chính hãng, Reddit và báo công nghệ gần đây, rồi tổng hợp ngắn gọn, trung thực bằng tiếng Việt, CHỈ trả về JSON hợp lệ theo đúng schema.";
 
   const userPrompt = `Phân tích các lỗi hay gặp gần đây (${timeframeMonths} tháng qua) và xu hướng mang đi bảo hành cho thiết bị: "${deviceName}" (Nhóm: ${category || "Thiết bị điện tử"}).
-
-Thống kê nội bộ hệ thống WarrantyOps:
-- Tổng số phiếu bảo hành: ${internalStats.totalTickets} (30 ngày gần đây: ${internalStats.recent30d}, 30 ngày trước: ${internalStats.previous30d})
-- Mô tả lỗi nội bộ: ${internalStats.sampleIssues.join("; ") || "Chưa có"}
 
 Danh sách bài thảo luận gần đây từ cộng đồng chính hãng & diễn đàn (${articles.length} bài mới nhất):
 ${articlesDigest || "Không tìm thấy bài viết gần đây."}
@@ -726,10 +675,9 @@ const ISSUE_BUCKETS = [
   },
 ];
 
-const buildHeuristicSummary = ({ deviceName, timeframeMonths, brandInfo, articles, internalStats }) => {
+const buildHeuristicSummary = ({ deviceName, timeframeMonths, brandInfo, articles }) => {
   const corpus = [
     ...articles.map((a) => normalizeVietnamese(`${a.title} ${a.snippet}`)),
-    ...internalStats.sampleIssues.map((s) => normalizeVietnamese(s)),
   ];
 
   const scored = ISSUE_BUCKETS.map((b) => {
@@ -780,10 +728,10 @@ const buildHeuristicSummary = ({ deviceName, timeframeMonths, brandInfo, article
     (a) => a.channel === "brand_community" || a.channel === "reddit"
   ).length;
 
-  const isRising = internalStats.changePercent >= 25 || recent90d >= 6;
+  const isRising = recent90d >= 6;
   const warrantyTrend = isRising
     ? "rising"
-    : articles.length >= 3 || internalStats.totalTickets > 0
+    : articles.length >= 3
       ? "stable"
       : "low";
   const riskLevel = isRising ? "high" : warrantyTrend === "stable" ? "medium" : "low";
@@ -799,7 +747,7 @@ const buildHeuristicSummary = ({ deviceName, timeframeMonths, brandInfo, article
     ? `${communityCount} bài từ ${brandInfo.communityLabel} & Reddit tiếng Anh`
     : `${communityCount} thảo luận cộng đồng quốc tế`;
 
-  const trendSummary = `Đã lọc ${articles.length} bài báo lỗi gần đây trong ${timeframeMonths} tháng (${communityNote}, ${recent90d} bài trong 90 ngày qua) cùng ${internalStats.totalTickets} phiếu bảo hành nội bộ. Nên ưu tiên kiểm tra sớm nhóm lỗi phổ biến nhất trước ngày đáo hạn.`;
+  const trendSummary = `Đã lọc ${articles.length} bài báo lỗi gần đây trong ${timeframeMonths} tháng (${communityNote}, ${recent90d} bài trong 90 ngày qua). Nên ưu tiên kiểm tra sớm nhóm lỗi phổ biến nhất trước ngày đáo hạn.`;
 
   return {
     provider: "Live Community Analyzer",
@@ -834,7 +782,7 @@ export const getDeviceWarrantyInsights = async ({
   const matcher = buildExactModelMatcher(cleanName);
   const searchQuery = matcher.exactPhrase || cleanDeviceSearchQuery(cleanName);
   const brandInfo = detectBrandCommunity(cleanName);
-  const queryKey = `${normalizeVietnamese(searchQuery)}__exact_${months}m`;
+  const queryKey = `${normalizeVietnamese(searchQuery)}__public_v2_${months}m`;
 
   // 1. Check 24h MongoDB Cache unless forceRefresh
   if (!forceRefresh && IS_DB_CONNECTED()) {
@@ -847,32 +795,24 @@ export const getDeviceWarrantyInsights = async ({
   // 2. Thu thập song song với đúng mã/model máy của người dùng (lọc nghiêm ngặt lại bằng matcher.match)
   const qExpr = searchQuery.split(" ").length <= 3 ? `"${searchQuery}"` : searchQuery;
   const qFlex = searchQuery;
-  const [directBrandPosts, brandRssPosts, redditPosts, enNews, vnNews, internalStats] =
+  const [directBrandPosts, brandRssPosts, redditPosts, enNews, vnNews] =
     await Promise.all([
       collectBrandDirectApi(searchQuery, brandInfo).catch(() => []),
       collectOfficialBrandRss(qFlex, brandInfo).catch(() => []),
       collectEnglishRedditAndForums(qFlex, brandInfo, months).catch(() => []),
       collectRecentTechNews(qExpr, "en", months).catch(() => []),
       collectRecentTechNews(qExpr, "vi", months).catch(() => []),
-      collectInternalTicketStats(searchQuery).catch(() => ({
-        totalTickets: 0,
-        recent30d: 0,
-        previous30d: 0,
-        changePercent: 0,
-        sampleIssues: [],
-      })),
     ]);
 
   const rawCombined = [...directBrandPosts, ...brandRssPosts, ...redditPosts, ...enNews, ...vnNews];
   const articles = filterRecentRelevantArticles(rawCombined, cleanName, months);
 
   // 3. Phân tích bằng DeepSeek / GLM hoặc Live Community Analyzer trên danh sách bài gần đây đã lọc sạch
-  const llmResult = await summarizeWithLlm({
+  const llmResult = articles.length && await summarizeWithLlm({
     deviceName: cleanName,
     category,
     timeframeMonths: months,
     articles,
-    internalStats,
   });
 
   const analysis =
@@ -882,7 +822,6 @@ export const getDeviceWarrantyInsights = async ({
       timeframeMonths: months,
       brandInfo,
       articles,
-      internalStats,
     });
 
   const payload = {
@@ -896,12 +835,6 @@ export const getDeviceWarrantyInsights = async ({
     warrantyTrend: analysis.warrantyTrend,
     trendHeadline: analysis.trendHeadline,
     trendSummary: analysis.trendSummary,
-    internalStats: {
-      totalTickets: internalStats.totalTickets,
-      recent30d: internalStats.recent30d,
-      previous30d: internalStats.previous30d,
-      changePercent: internalStats.changePercent,
-    },
     topCommonIssues: analysis.topCommonIssues,
     preExpiryChecklist: analysis.preExpiryChecklist,
     sources: articles.slice(0, 10),
