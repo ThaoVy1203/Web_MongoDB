@@ -53,13 +53,11 @@ export const guides = [
 ].map(g => ({ ...g, imageUrl: "/assets/" + g.image, source: "WarrantyOps", kind: "Cẩm nang" }));
 
 export function Cover({ story, eager }) {
+  const [failed, setFailed] = useState(null);
+  if (!story.imageUrl || failed === story.imageUrl) return null;
   return <div className="press-cover">
     <img loading={eager ? "eager" : "lazy"} alt="" referrerPolicy="no-referrer"
-      src={story.imageUrl || "/assets/apple-hero-devices.jpg"}
-      onError={e => {
-        const img = e.currentTarget;
-        if (!img.src.endsWith("/assets/apple-hero-devices.jpg")) img.src = "/assets/apple-hero-devices.jpg";
-      }}/>
+      src={story.imageUrl} onError={() => setFailed(story.imageUrl)}/>
   </div>;
 }
 

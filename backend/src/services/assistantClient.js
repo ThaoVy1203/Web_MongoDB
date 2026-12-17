@@ -25,6 +25,7 @@ export async function ask(task, prompt, images) {
     ],max_tokens:2400})
   }); } catch { throw new ApiError(502,"Dịch vụ AI chưa phản hồi. Hãy thử lại."); }
   if (!r.ok) {
+    if (r.status === 413) throw new ApiError(413,"Dữ liệu gửi đến AI quá lớn. Hãy cắt bớt nền ảnh hoặc gửi ít ảnh hơn.");
     const error = await r.json().catch(() => ({}));
     if (error.error?.type === "FreeUsageLimitError" || error.type === "FreeUsageLimitError")
       throw new ApiError(429,"Dịch vụ AI báo đã hết hạn mức Free. Hãy kiểm tra hạn mức hoặc đổi model.");

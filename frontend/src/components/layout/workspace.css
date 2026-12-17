@@ -620,13 +620,6 @@
   border-radius: 14px;
   background: #e9edf7;
 }
-.workspace .device-notes {
-  background: #edf2ff;
-  border: 1px solid #d2ddfd;
-}
-.workspace .device-notes > div details {
-  background: white;
-}
 .folio-modal > div:nth-child(2) > div:first-child {
   background: #f3f6ff;
   border-bottom: 1px dashed #bbc9ec;

@@ -1,7 +1,7 @@
 import { FolioTitle } from "../../components/common/Folio";
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { ArrowUpRight, Bookmark, RefreshCw, Search, X } from "lucide-react";
+import { ArrowUpRight, Bookmark, BatteryCharging, Camera, ChevronDown, ClipboardCheck, Monitor, ScanLine, Volume2, Wifi, Thermometer, RefreshCw, Search, X } from "lucide-react";
 import { recordsApi } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
 import { useDeviceInsights } from "../../hooks/useDeviceInsights";
@@ -16,6 +16,47 @@ function readSaved(key) {
     return Array.isArray(items) ? items.map(s => guides.find(g => g.id === s.id) ||
       (s.url === s.id && webLink(s.url) ? { ...s, action: undefined, sections: undefined } : null)).filter(Boolean) : [];
   } catch { return []; }
+}
+
+function checkIcon(title) {
+  if (/màn hình|display/i.test(title)) return Monitor;
+  if (/pin|sạc|nguồn/i.test(title)) return BatteryCharging;
+  if (/camera/i.test(title)) return Camera;
+  if (/loa|micro/i.test(title)) return Volume2;
+  if (/wi-fi|kết nối/i.test(title)) return Wifi;
+  if (/nhiệt|quạt/i.test(title)) return Thermometer;
+  return ScanLine;
+}
+
+function DeviceChecks({ insight, device, hasNews }) {
+  const [done, setDone] = useState([]);
+  const tasks = insight.preExpiryChecklist || [];
+  const general = !hasNews || insight.generalChecks;
+  return <section className="device-notes">
+    <header>
+      <h2>{general ? "Gợi ý kiểm tra chung" : "Gợi ý kiểm tra cho " + device}</h2>
+      <p>{general ? "Chọn một mục để tự kiểm tra " + device + ". Đây là hướng dẫn chung cho thiết bị." :
+        "Chọn dấu hiệu bạn gặp để xem cách kiểm tra trên máy."}</p>
+    </header>
+    <div className="check-topics">
+      {insight.topCommonIssues.map((issue, i) => {
+        const Icon = checkIcon(issue.title);
+        return <details key={i} name="device-check">
+          <summary><Icon size={19}/>{issue.title}<ChevronDown size={17}/></summary>
+          <p>{issue.symptoms}</p>
+        </details>;
+      })}
+    </div>
+    {!!tasks.length && <details className="press-notes">
+      <summary><ClipboardCheck size={19}/>Trước khi hết bảo hành
+        <span>{done.length}/{tasks.length}</span><ChevronDown size={17}/></summary>
+      {tasks.map((task,i) => <label key={i}>
+        <input type="checkbox" checked={done.includes(i)} onChange={e =>
+          setDone(e.target.checked ? [...done, i] : done.filter(n => n !== i))}/>
+        <span>{task}</span>
+      </label>)}
+    </details>}
+  </section>;
 }
 
 function Byline({ story }) {
@@ -108,6 +149,10 @@ function NewsFeed({ storageKey, personal }) {
   const news = articles(insight?.sources);
   const all = [...news, ...guides];
   const visible = filter === "Đã lưu" ? saved : filter === filters[0] ? all : all.filter(s => s.kind === filter);
+  const textOnly = visible.filter(s => !s.sections);
+  const compact = textOnly.length > 0 && textOnly.every(item => !item.imageUrl)
+    && (filter !== "Đã lưu" || textOnly.length === visible.length);
+  const remaining = compact ? visible.filter(s => s.sections) : visible.slice(4);
   const showNews = !["Cẩm nang", "Đã lưu"].includes(filter);
   const status = loading ? "Đang tìm tin cho " + device + "…" : error ||
     (device && !news.length ? "Chưa có bài báo hoặc thảo luận khớp với " + device + " trong " + months + " tháng qua." :
@@ -119,7 +164,7 @@ function NewsFeed({ storageKey, personal }) {
       <div>
         <Byline story={item}/>
         <h2><button onClick={() => setReader(item)}>{item.title}</button></h2>
-        {item.snippet && <p>{item.snippet}</p>}
+        {item.snippet && ![item.title, item.title + " " + item.source].includes(item.snippet.trim()) && <p>{item.snippet}</p>}
       </div>
       {bookmark(item)}
     </article>;
@@ -152,23 +197,14 @@ function NewsFeed({ storageKey, personal }) {
     </div>
     {showNews && status && <p className="press-status" role="status">{status}</p>}
     {showNews && insight?.deviceName === device && !!insight.topCommonIssues?.length &&
-      <section className="device-notes" key={device + months}>
-        <h2>{news.length && !insight.generalChecks ? "Gợi ý kiểm tra cho " + device : "Gợi ý kiểm tra chung"}</h2>
-        <p>{news.length ? "Đối chiếu triệu chứng trên máy của bạn với các bài viết bên dưới." :
-          "Chưa có nguồn xác nhận các lỗi này trên " + device + ". Bạn có thể thử tìm bằng tên model ngắn hơn."}</p>
-        <div>{insight.topCommonIssues.map((issue,i) =>
-          <details key={i}><summary>{issue.title}</summary><p>{issue.symptoms}</p></details>)}</div>
-        {!!insight.preExpiryChecklist?.length && <details className="press-notes">
-          <summary>Việc cần làm trước khi hết bảo hành</summary>
-          {insight.preExpiryChecklist.map((task,i) => <label key={i}><input type="checkbox"/> {task}</label>)}
-        </details>}
-      </section>}
+      <DeviceChecks key={device + months + insight.fetchedAt} insight={insight} device={device} hasNews={news.length > 0}/>}
     {saveError && <p role="alert">Không lưu được bài. Hãy kiểm tra bộ nhớ trình duyệt.</p>}
-    {visible.length > 0 ? <div className="press-front" key={filter}>
+    {compact ? <div className="press-front flat-news" key={filter}>{textOnly.map(s => card(s))}</div> :
+      visible.length > 0 ? <div className="press-front" key={filter}>
       {card(visible[0], true)}
       {visible.length > 1 && <div className="press-side">{visible.slice(1,4).map(s => card(s))}</div>}
     </div> : !loading && <p className="py-8">{filter === "Đã lưu" ? "Nhấn biểu tượng đánh dấu trên bài viết để lưu vào trình duyệt này." : !status && "Chưa có bài thuộc mục này."}</p>}
-    {visible.length > 4 && <div className="press-grid">{visible.slice(4).map(s => card(s))}</div>}
+    {remaining.length > 0 && <div className="press-grid">{remaining.map(s => card(s))}</div>}
     {story && <Reader story={story} bookmark={bookmark(story)} close={() => {
       setReader(null);
       if (params.has("story")) {

@@ -203,20 +203,32 @@ test("WarrantyOps • Selenium + Express + MongoDB", async (t) => {
 
   await check("AI01 Receipt upload requires consent, OCR preview and apply", owner, async () => {
     const image = join(tmp, "receipt.png");
-    await writeFile(
-      image,
-      Buffer.from(
-        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/aZ4AAAAASUVORK5CYII=",
-        "base64",
-      ),
-    );
     await go("/my-devices?add=1");
+    // Generate a real PNG that exceeds the free provider's limit after base64 encoding.
+    const png = await js(`
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 1100;
+      const ctx = canvas.getContext("2d");
+      const pixels = ctx.createImageData(1100, 1100);
+      for (let i=0; i<pixels.data.length; i+=4) {
+        pixels.data[i] = Math.random()*255;
+        pixels.data[i+1] = Math.random()*255;
+        pixels.data[i+2] = Math.random()*255;
+        pixels.data[i+3] = 255;
+      }
+      ctx.putImageData(pixels, 0, 0);
+      return canvas.toDataURL().split(",")[1];
+    `);
+    assert(png.length > 4000000);
+    await writeFile(image, Buffer.from(png, "base64"));
     await (
       await driver.wait(
         async () => (await driver.findElements(By.css(".wa-import input[type=file]")))[0],
         5000,
       )
     ).sendKeys(image);
+    await find('.wa-receipt[src^="data:image/jpeg"]');
+    assert(await js("return document.querySelector('.wa-receipt').src.length < 3800000"));
     assert.equal(await (await find(btn("Đọc chứng từ"))).isEnabled(), false);
     await click(".wa-import input[type=checkbox]");
     await click(btn("Đọc chứng từ"));
@@ -375,8 +387,13 @@ test("WarrantyOps • Selenium + Express + MongoDB", async (t) => {
       await path("/news?device=Pixel%208");
       await see("Gợi ý kiểm tra cho Pixel 8");
       await see("Pixel 8 battery issue after update");
+      await see("Pin và sạc");
+      assert(await js("return !document.querySelector('.press-front .press-cover') && !/BIOS|quạt/.test(document.querySelector('.device-notes').textContent)"));
       await click(".device-notes details summary");
       await find(".device-notes details[open] p");
+      await click(".press-notes summary");
+      await click(".press-notes input");
+      await see("1/3");
       await fits();
     }
   });

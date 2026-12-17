@@ -3,16 +3,17 @@ import { apiClient } from "../api/client";
 import { Modal } from "./common/Modal";
 import "./warrantyAssistant.css";
 
-async function read(file) {
-  if (!["image/jpeg","image/png","image/webp"].includes(file.type) || file.size>3*1024*1024) throw Error("Chọn ảnh JPEG, PNG hoặc WebP tối đa 3 MB.");
-  return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(Error("Không đọc được ảnh."));r.readAsDataURL(file);});
-}
+import { readAssistantImage } from "../utils/assistantImage";
 export function ReceiptImport({ onApply }) {
   const [image,setImage]=useState(""),[error,setError]=useState(""),[data,setData]=useState(null),[busy,setBusy]=useState(false),[consent,setConsent]=useState(false);
   return <section className="wa-import">
     <b>Điền nhanh từ ảnh chứng từ</b>
-    <input aria-label="Ảnh chứng từ" type="file" accept="image/jpeg,image/png,image/webp" onChange={async e=>{
-      setError("");setData(null);setImage("");const f=e.target.files[0];if(f)try{setImage(await read(f));}catch(e){setError(e.message);}
+    <input aria-label="Ảnh chứng từ" type="file" disabled={busy} accept="image/jpeg,image/png,image/webp" onChange={async e=>{
+      setError("");setData(null);setImage("");const f=e.target.files[0];setConsent(false);
+      if(f) {
+        setBusy(true);
+        try {setImage(await readAssistantImage(f));} catch(e) {setError(e.message);} finally {setBusy(false);}
+      }
     }}/>
     {image && <><img className="wa-receipt" src={image} alt="Ảnh chứng từ để đối chiếu"/>
       <label><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/> Tôi đồng ý gửi ảnh đến dịch vụ AI để đọc thông tin.</label>
@@ -47,7 +48,14 @@ function Preparation({ record }) {
     {Object.entries(form).map(([key,value])=><label key={key}>{({description:"Tình trạng lỗi *",started:"Bắt đầu từ khi nào?",steps:"Các bước khiến lỗi xuất hiện",tried:"Những cách đã thử",answers:"Trả lời câu hỏi hoặc bổ sung"})[key]}
       <textarea maxLength={4000} value={value} onChange={e=>{setResult(null);setForm({...form,[key]:e.target.value});}}/></label>)}
     <label>Ảnh tình trạng lỗi, tối đa 2 ảnh
-      <input type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={async e=>{setImages([]);setError("");try{if(e.target.files.length>2)throw Error("Chọn tối đa 2 ảnh.");setImages(await Promise.all([...e.target.files].map(read)));}catch(e){setError(e.message);}}}/>
+      <input type="file" disabled={busy} multiple accept="image/jpeg,image/png,image/webp" onChange={async e=>{
+        const files = [...e.target.files];
+        setImages([]);setError("");setBusy(true);setConsent(false);
+        try {
+          if(files.length>2)throw Error("Chọn tối đa 2 ảnh.");
+          setImages(await Promise.all(files.map(file => readAssistantImage(file, files.length))));
+        } catch(e){setError(e.message);} finally {setBusy(false);}
+      }}/>
     </label>
     <div className="wa-photos">{images.map((src,i)=><img key={i} src={src} alt={"Ảnh lỗi "+(i+1)}/>)}</div>
     <label><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/> Đồng ý gửi mô tả, ảnh lỗi, thông tin máy và đơn vị bảo hành đến AI.</label>

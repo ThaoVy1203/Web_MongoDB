@@ -684,15 +684,45 @@ const ISSUE_BUCKETS = [
   },
 ];
 
-const buildHeuristicSummary = ({ deviceName, timeframeMonths, brandInfo, articles }) => {
-  const corpus = [
-    ...articles.map((a) => normalizeVietnamese(`${a.title} ${a.snippet}`)),
-  ];
+const phoneChecks = [
+  {
+    title: "Màn hình và cảm ứng", severity: "medium",
+    symptoms: "Mở một ảnh nền sáng rồi tối để tìm sọc hoặc điểm bất thường. Kéo một biểu tượng qua các góc màn hình để kiểm tra vùng mất cảm ứng.",
+    keywords: ["screen", "display", "touch", "man hinh", "cam ung"],
+  },
+  {
+    title: "Pin và sạc", severity: "medium",
+    symptoms: "Xem mức sử dụng pin theo ứng dụng trong Cài đặt. Ghi lại thời điểm máy tụt pin nhanh hoặc ngắt sạc bất thường.",
+    keywords: ["battery", "charge", "charging", "pin", "sac", "overheat", "nong"],
+  },
+  {
+    title: "Camera và lấy nét", severity: "medium",
+    symptoms: "Chụp lần lượt vật ở gần và ở xa trong cùng điều kiện ánh sáng. So sánh ảnh từ camera trước và sau, lưu lại ảnh bị mờ hoặc có đốm.",
+    keywords: ["camera", "focus", "lay net", "chup anh"],
+  },
+  {
+    title: "Loa và micro", severity: "medium",
+    symptoms: "Ghi âm một câu ngắn rồi phát lại qua loa máy. Chú ý tiếng rè, đoạn bị ngắt hoặc âm lượng thay đổi bất thường.",
+    keywords: ["speaker", "audio", "microphone", "loa", "micro", "am thanh"],
+  },
+  {
+    title: "Wi-Fi và Bluetooth", severity: "medium",
+    symptoms: "Thử kết nối với một mạng Wi-Fi khác hoặc ghép đôi lại tai nghe. Ghi lại khi nào kết nối bị ngắt.",
+    keywords: ["wi fi", "wifi", "bluetooth", "ket noi"],
+  },
+];
 
-  const scored = ISSUE_BUCKETS.map((b) => {
+const isPhone = (name, category) =>
+  /điện thoại|smartphone|iphone|pixel\s*\d|galaxy\s*[asz]\s*\d|xiaomi\s*\d|redmi (note |k)?\d|oppo (reno|a|find)|vivo [vyx]\d/i.test(name + " " + category);
+
+const buildHeuristicSummary = ({ deviceName, category, timeframeMonths, brandInfo, articles }) => {
+  const phone = isPhone(deviceName, category);
+  const corpus = articles.map(a => " " + normalizeVietnamese(`${a.title} ${a.snippet || ""}`) + " ");
+
+  const scored = (phone ? phoneChecks : ISSUE_BUCKETS).map((b) => {
     let hits = 0;
     for (const text of corpus) {
-      if (b.keywords.some((kw) => text.includes(kw))) hits += 1;
+      if (b.keywords.some(kw => text.includes(phone ? " " + kw + " " : kw))) hits += 1;
     }
     return { ...b, hits };
   })
@@ -708,7 +738,7 @@ const buildHeuristicSummary = ({ deviceName, timeframeMonths, brandInfo, article
           severity: item.severity,
           symptoms: item.symptoms,
         }))
-      : [
+      : phone ? phoneChecks.slice(0, 4).map(({title, symptoms, severity}) => ({title, symptoms, severity, sharePercent: 0})) : [
           {
             title: "Kiểm tra pin & bộ nguồn sạc",
             sharePercent: 35,
@@ -766,7 +796,11 @@ const buildHeuristicSummary = ({ deviceName, timeframeMonths, brandInfo, article
     trendHeadline,
     trendSummary,
     topCommonIssues,
-    preExpiryChecklist: [
+    preExpiryChecklist: phone ? [
+      "Ghi lại thời điểm và thao tác gây lỗi, kèm ảnh hoặc video nếu có.",
+      "Sao lưu dữ liệu quan trọng trên điện thoại.",
+      "Đối chiếu IMEI với chứng từ và xác nhận nơi tiếp nhận bảo hành.",
+    ] : [
       `Kiểm tra kỹ nhóm lỗi "${topCommonIssues[0]?.title || "nguồn và tản nhiệt"}" khi còn hạn bảo hành`,
       "Chạy stress test nhiệt độ 15 phút & kiểm tra độ ồn quạt / mức giảm xung",
       "Test màn hình ở nhiều tần số quét, kiểm tra BIOS/Firmware và toàn bộ cổng USB-C / sạc",
@@ -798,7 +832,12 @@ export const getDeviceWarrantyInsights = async ({
   if (!forceRefresh && IS_DB_CONNECTED()) {
     const cached = await DeviceInsight.findOne({ queryKey }).lean();
     if (cached && cached.fetchedAt && Date.now() - new Date(cached.fetchedAt).getTime() < CACHE_TTL_MS) {
-      return { ...cached, deviceName: cleanName, fromCache: true, searchQuery };
+      // Reuse cached sources without carrying over laptop checks for a phone.
+      const checks = cached.provider === "Live Community Analyzer" && isPhone(cleanName, category)
+        ? buildHeuristicSummary({ deviceName: cleanName, category, timeframeMonths: months, brandInfo, articles: cached.sources || [] })
+        : cached;
+      return { ...cached, topCommonIssues: checks.topCommonIssues, generalChecks: checks.generalChecks,
+        preExpiryChecklist: checks.preExpiryChecklist, deviceName: cleanName, fromCache: true, searchQuery };
     }
   }
 
@@ -828,6 +867,7 @@ export const getDeviceWarrantyInsights = async ({
   const analysis =
     llmResult ||
     buildHeuristicSummary({
+      category,
       deviceName: cleanName,
       timeframeMonths: months,
       brandInfo,
