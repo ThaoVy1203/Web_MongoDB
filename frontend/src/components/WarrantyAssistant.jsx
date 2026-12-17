@@ -39,7 +39,7 @@ export function PrepareWarranty({ record }) {
 function Preparation({ record }) {
   const [form,setForm]=useState({description:"",started:"",steps:"",tried:"",answers:""});
   const [images,setImages]=useState([]),[consent,setConsent]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(""),[result,setResult]=useState(null),[copy,setCopy]=useState("");
-  const summary = result?.summary || form.description;
+  const summary = result?.summary ?? form.description;
   const content = ["BẢN CHUẨN BỊ BẢO HÀNH",record.productName,"Serial "+record.serialNumber,"Đơn vị "+record.warrantyProvider,"Hết hạn "+new Date(record.endDate).toLocaleDateString("vi-VN"),summary,...Object.entries(form).filter(([k])=>k!=="description").map(([k,v])=>({started:"Bắt đầu",steps:"Thao tác tái hiện",tried:"Đã thử",answers:"Thông tin bổ sung"})[k]+" — "+v)].join("\n\n");
   return <div className="wa-prepare">
     <p>{record.productName} · {record.serialNumber} · {record.warrantyProvider}</p>

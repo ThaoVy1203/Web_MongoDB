@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowUpRight, Star } from "lucide-react";
+import { ArrowUpRight, Sparkles, Star } from "lucide-react";
 import { apiClient } from "../api/client";
 
 export function BranchReviews({store,provider,onReview}) {
@@ -76,7 +76,12 @@ export function ReviewSummary({data:initial,verifiedId}) {
   return <article className="branch-review">
     <strong>Google Maps · {data.name}</strong>
     <small>{data.address}</small>
-    {data.rating!=null && <b>★ {data.rating}/5 {Number.isInteger(data.total) && " · "+data.total.toLocaleString("vi-VN")+" lượt đánh giá chung"}</b>}
+    {data.rating!=null && <div className="branch-score">
+      <strong>{data.rating}</strong>
+      <span><b><Star size={15} fill="currentColor"/>Điểm Google Maps</b>
+        {Number.isInteger(data.total) && data.total.toLocaleString("vi-VN")+" lượt đánh giá chung"}
+      </span>
+    </div>}
     {low ? <>
       <strong>Phản hồi 1–4 sao · {data.count}/{data.scanned} bài có nội dung phù hợp</strong>
       <small>Lấy điểm thấp nhất trước. Mẫu này không đại diện cho toàn bộ khách hàng.</small>
@@ -95,10 +100,13 @@ export function ReviewSummary({data:initial,verifiedId}) {
     {!!data.warranty && <div className="signal-counts">
       <span>{low?"4":"4–5"} sao · {four+five}</span><span>3 sao · {three}</span><span>1–2 sao · {one+two}</span>
     </div>}
-    {data.brief && <>
-      <p><b>AI tổng hợp</b> · {data.brief.summary}</p>
-      <details><summary>Gợi ý câu hỏi cho chi nhánh</summary>{data.brief.questions.map(q=><p key={q}>{q}</p>)}</details>
-    </>}
+    {data.brief && <div className="branch-brief">
+      <b><Sparkles size={17}/>AI tổng hợp</b>
+      <p>{data.brief.summary}</p>
+      <details><summary>Gợi ý câu hỏi cho chi nhánh</summary>
+        <ol>{data.brief.questions.map(q=><li key={q}>{q}</li>)}</ol>
+      </details>
+    </div>}
     {data.pending && Date.now()-Date.parse(data.updatedAt)<70000 && <small>Đang tổng hợp chủ đề bằng AI…</small>}
     <a href={data.url} target="_blank" rel="noreferrer">Đọc đánh giá trên Google Maps <ArrowUpRight size={14}/></a>
     <small>Qua SearchApi · Cập nhật {new Date(data.updatedAt).toLocaleDateString("vi-VN")}</small>

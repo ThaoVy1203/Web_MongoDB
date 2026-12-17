@@ -4,6 +4,8 @@ import { Suspense, useEffect, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 
+import "./workspace.css";
+
 const navItems = [
   { to: "/", label: "Trang chủ", end: true },
   { to: "/home", label: "Hồ sơ" },
@@ -56,8 +58,8 @@ export const PortalLayout = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-canvas text-ink">
-      <header className="ops-header sticky top-0 z-40 no-print">
+    <div className="folio-shell min-h-screen flex flex-col bg-canvas text-ink">
+      <header className="ops-header ops-welcome sticky top-0 z-40 no-print">
         <div className="ops-container ops-bar">
           <Wordmark/>
           <nav aria-label="Điều hướng chính" className={mobileOpen ? "is-open" : ""}>
@@ -84,7 +86,7 @@ export const PortalLayout = () => {
         className={
           isLanding
             ? "flex-1 w-full"
-            : "workspace flex-1 w-full max-w-[1240px] mx-auto px-4 sm:px-8 py-6 sm:py-9"
+            : "workspace ops-container flex-1 py-6 sm:py-10"
         }
       >
         <Suspense fallback={<p role="status" className="p-8 text-center text-muted">Đang tải trang…</p>}>

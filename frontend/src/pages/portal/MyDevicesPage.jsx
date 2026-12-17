@@ -1,3 +1,4 @@
+import { DevicePortrait, ExpiryFold, FolioTitle, PaperMark } from "../../components/common/Folio";
 import { deviceFilter } from "../../utils/deviceSearch";
 import { ReceiptImport } from "../../components/WarrantyAssistant";
 import { RecordFilters } from "../../components/common/RecordFilters";
@@ -7,7 +8,6 @@ import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
-  Laptop,
   Plus,
   QrCode,
   RefreshCw,
@@ -17,6 +17,7 @@ import {
   CalendarPlus,
   ExternalLink,
   TrendingUp,
+  Newspaper,
 } from "lucide-react";
 import { recordsApi } from "../../api/client";
 import { formatDateVN, getRecordStatusMeta } from "../../utils/format";
@@ -155,18 +156,7 @@ export const MyDevicesPage = () => {
     <div className="space-y-8">
       {/* Header */}
       <div className="ops-heading">
-        <div className="space-y-1.5">
-          <div className="ops-kicker">Sổ bảo hành</div>
-          <h1 className="font-display text-3xl sm:text-4xl font-semibold text-ink tracking-[-0.03em]">
-            Thiết bị của tôi
-          </h1>
-          <p className="text-sm text-muted">
-            {user
-              ? `Đang hiển thị sổ chứng nhận của ${user.fullname} (${user.customerCode || user.email}).`
-              : "Xem hạn bảo hành, lưu thẻ QR và đặt lịch nhắc cho từng thiết bị."}
-          </p>
-        </div>
-
+        <FolioTitle number="02" label="Sổ thiết bị" accent="của tôi">Thiết bị</FolioTitle>
         <button
           type="button"
           onClick={() => setRegisterOpen(true)}
@@ -178,8 +168,8 @@ export const MyDevicesPage = () => {
       </div>
 
       {!loading && expiring.length > 0 && (
-        <StoreFinder compact records={expiring}
-          onUpdate={updated => setRecords(list => list.map(r => r._id === updated._id ? updated : r))} />
+        <ExpiryFold records={expiring}><StoreFinder compact records={expiring}
+          onUpdate={updated => setRecords(list => list.map(r => r._id === updated._id ? updated : r))} /></ExpiryFold>
       )}
 
       <RecordFilters status={status} setStatus={setStatus} counts={counts} query={q} setQuery={setQ}/>
@@ -212,34 +202,9 @@ export const MyDevicesPage = () => {
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: Math.min(idx, 6) * 0.04 }}
-                className="apple-card flex flex-col rounded-2xl bg-white border border-black/[0.08] overflow-hidden shadow-[0_2px_12px_rgba(15,23,42,0.03)] hover:border-black/20 transition-all"
+                className="inventory-card flex flex-col rounded-2xl bg-white border border-black/[0.08] overflow-hidden shadow-[0_2px_12px_rgba(15,23,42,0.03)] hover:border-black/20 transition-all"
               >
-                <div className="apple-photo-wrap relative h-44 bg-mist">
-                  <div className="absolute inset-0 grid place-items-center bg-mist">
-                    <Laptop size={68} className="text-muted" strokeWidth={1.35} />
-                  </div>
-                  {rec.image && <img
-                    key={rec.image}
-                    src={rec.image}
-                    alt={rec.productName}
-                    onError={(e) => {
-                      e.currentTarget.style.display = "none";
-                    }}
-                    className="relative w-full h-full object-cover"
-                  />}
-                  <div className="absolute top-3 left-3">
-                    <span
-                      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold backdrop-blur-md bg-white/95 text-ink shadow-2xs`}
-                    >
-                      <span className={`w-1.5 h-1.5 rounded-full ${meta.dotClass}`} />
-                      {meta.label}
-                    </span>
-                  </div>
-                  <div className="absolute bottom-3 right-3 px-2.5 py-1 rounded-full bg-brand/80 backdrop-blur text-white font-mono text-xs font-semibold">
-                    {rec.wbCode}
-                  </div>
-                </div>
-
+                <DevicePortrait record={rec} label={meta.label}/>
                 <div className="p-6 flex-1 flex flex-col justify-between space-y-5">
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
@@ -263,6 +228,10 @@ export const MyDevicesPage = () => {
                     <Link className="inline-flex gap-1 items-center text-brand font-semibold text-sm" to={`/stores?serial=${encodeURIComponent(rec.serialNumber)}`}>
                       <MapPin size={15}/>{rec.warrantyProvider || "Bổ sung đơn vị bảo hành"} →
                     </Link>
+                    <Link className="flex gap-1 items-center font-semibold text-sm hover:underline"
+                      to={"/news?device=" + encodeURIComponent(rec.productName)}>
+                      <Newspaper size={15}/> Bài báo và lỗi thường gặp
+                    </Link>
                   </div>
 
                   <div className="space-y-3">
@@ -272,7 +241,7 @@ export const MyDevicesPage = () => {
                           <Calendar className="w-3 h-3" /> {formatDateVN(rec.purchaseDate)}
                         </span>
                         <span className="font-medium text-ink">
-                          Đáo hạn: {formatDateVN(rec.endDate)} ({rec.percentPassed}%)
+                          Hết hạn {formatDateVN(rec.endDate)} ({rec.percentPassed}%)
                         </span>
                       </div>
                       <div className="h-1.5 rounded-full bg-mist overflow-hidden">
@@ -283,7 +252,7 @@ export const MyDevicesPage = () => {
                       </div>
                     </div>
 
-                    <div className="pt-2 flex items-center gap-1.5">
+                    <div className="inventory-actions pt-2 flex items-center gap-1.5">
                       <button
                         type="button"
                         onClick={() => setStudioRecord(rec)}
@@ -338,11 +307,7 @@ export const MyDevicesPage = () => {
 
       {!loading && displayed.length === 0 && (
         <div className="rounded-3xl bg-white border border-slate-200/80 p-12 text-center space-y-3">
-          <img
-            src="/assets/empty-vault.jpg"
-            alt="Empty Vault"
-            className="w-32 h-32 object-cover rounded-2xl mx-auto"
-          />
+          <PaperMark/>
           <h3 className="text-base font-bold text-slate-900">Không tìm thấy thiết bị phù hợp</h3>
           <p className="text-xs text-slate-500">
             Thêm giấy bảo hành để theo dõi thời hạn thiết bị.

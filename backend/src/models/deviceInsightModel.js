@@ -6,6 +6,7 @@ const deviceInsightSchema = new mongoose.Schema(
     deviceName: { type: String, required: true, trim: true },
     category: { type: String, default: "" },
     provider: { type: String, default: "Live Feed Analyzer" },
+    generalChecks: Boolean,
     riskLevel: {
       type: String,
       enum: ["low", "medium", "high"],

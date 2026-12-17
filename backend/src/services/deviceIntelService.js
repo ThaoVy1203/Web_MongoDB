@@ -117,6 +117,7 @@ const decodeXmlEntities = (str = "") =>
   String(str)
     .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
     .replace(/&amp;/g, "&")
+    .replace(/&nbsp;|&#160;/gi, " ")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
@@ -374,6 +375,14 @@ export const buildExactModelMatcher = (rawDeviceName = "") => {
     };
   }
 
+  const pixel = norm.match(/\bpixel\s*(\d{1,2}a?)(?:\s+(pro xl|pro fold|pro|xl))?\b/);
+  if (pixel) {
+    const [, generation, tier = ""] = pixel;
+    const suffix = tier ? "\\s+" + tier.replace(" ", "\\s+") : "";
+    const pattern = new RegExp("\\bpixel\\s*" + generation + suffix + "\\b(?!\\s+(?:pro|xl|fold)\\b)");
+    return { exactPhrase: ("Pixel " + generation + " " + tier).trim(), match: text => pattern.test(text) };
+  }
+
   const iphoneMatch = norm.match(/\biphone\s*(\d{2})\s*(pro\s*max|pro|plus|mini)?\b/);
   if (iphoneMatch) {
     const gen = iphoneMatch[1];
@@ -464,7 +473,7 @@ export const filterRecentRelevantArticles = (
     // CHỈ giữ bài khớp CHÍNH XÁC mã máy / model của người dùng
     if (!matcher.match(combined)) continue;
 
-    const hasIssueSignal = ISSUE_SIGNAL_REGEX.test(combined);
+    const hasIssueSignal = ISSUE_SIGNAL_REGEX.test(combined.replace(/\bloi thoi\b/g, " "));
     const isPromoNoise = PROMO_NOISE_REGEX.test(combined);
 
     if (isPromoNoise && !hasIssueSignal) continue;
@@ -707,16 +716,16 @@ const buildHeuristicSummary = ({ deviceName, timeframeMonths, brandInfo, article
             symptoms: "Đo độ chai pin và kiểm tra độ ổn định của cổng sạc / adapter.",
           },
           {
-            title: "Tản nhiệt & vệ sinh linh kiện",
+            title: "Nhiệt độ khi sử dụng",
             sharePercent: 35,
             severity: "medium",
-            symptoms: "Kiểm tra nhiệt độ vận hành và tiếng ồn quạt sau thời gian dài sử dụng.",
+            symptoms: "Ghi lại thao tác khiến máy nóng bất thường hoặc tự tắt.",
           },
           {
             title: "Màn hình & các cổng kết nối",
             sharePercent: 30,
             severity: "low",
-            symptoms: "Kiểm tra điểm chết, độ đồng đều màu sắc và các cổng USB-C / HDMI.",
+            symptoms: "Kiểm tra màu sắc, điểm chết và các cổng kết nối có trên máy.",
           },
         ];
 
@@ -751,6 +760,7 @@ const buildHeuristicSummary = ({ deviceName, timeframeMonths, brandInfo, article
 
   return {
     provider: "Live Community Analyzer",
+    generalChecks: scored.length === 0,
     riskLevel,
     warrantyTrend,
     trendHeadline,
@@ -782,13 +792,13 @@ export const getDeviceWarrantyInsights = async ({
   const matcher = buildExactModelMatcher(cleanName);
   const searchQuery = matcher.exactPhrase || cleanDeviceSearchQuery(cleanName);
   const brandInfo = detectBrandCommunity(cleanName);
-  const queryKey = `${normalizeVietnamese(searchQuery)}__public_v2_${months}m`;
+  const queryKey = `${normalizeVietnamese(searchQuery)}__public_v3_${months}m`;
 
   // 1. Check 24h MongoDB Cache unless forceRefresh
   if (!forceRefresh && IS_DB_CONNECTED()) {
     const cached = await DeviceInsight.findOne({ queryKey }).lean();
     if (cached && cached.fetchedAt && Date.now() - new Date(cached.fetchedAt).getTime() < CACHE_TTL_MS) {
-      return { ...cached, fromCache: true, searchQuery };
+      return { ...cached, deviceName: cleanName, fromCache: true, searchQuery };
     }
   }
 
@@ -831,6 +841,7 @@ export const getDeviceWarrantyInsights = async ({
     timeframeMonths: months,
     brandDetected: brandInfo?.communityLabel || "",
     provider: analysis.provider,
+    generalChecks: Boolean(analysis.generalChecks),
     riskLevel: analysis.riskLevel,
     warrantyTrend: analysis.warrantyTrend,
     trendHeadline: analysis.trendHeadline,

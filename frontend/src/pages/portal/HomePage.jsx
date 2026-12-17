@@ -1,25 +1,16 @@
+import { ArchiveList, ExpiryFold, FolioTitle, PaperMark } from "../../components/common/Folio";
 import { deviceFilter } from "../../utils/deviceSearch";
 import { ReceiptImport } from "../../components/WarrantyAssistant";
 import { RecordFilters } from "../../components/common/RecordFilters";
 import { useEffect, useState } from "react";
-import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
-import {
-  QrCode,
-  Plus,
-  ChevronRight,
-  MapPin,
-  Calendar,
-  TrendingUp,
-  Navigation,
-} from "lucide-react";
+import { Plus } from "lucide-react";
 import { recordsApi } from "../../api/client";
-import { formatDateVN, getRecordStatusMeta } from "../../utils/format";
 import { CertificateStudioModal } from "../../components/certificate/CertificateStudioModal";
 import { StoreFinder } from "../../components/StoreFinder";
 import { ProviderField } from "../../components/common/ProviderField";
 import { useAuth } from "../../context/AuthContext";
-import { DeviceInsightsModal } from "../../components/ai/DeviceInsightsModal";
 import { Modal } from "../../components/common/Modal";
 import { useToast } from "../../context/ToastContext";
 
@@ -37,7 +28,6 @@ const CATEGORY_LIST = [
 export const HomePage = ({ storesOnly = false }) => {
   const [searchParams] = useSearchParams();
   const { user, loading: authLoading } = useAuth();
-  const navigate = useNavigate();
   const toast = useToast();
 
   const [loadError, setLoadError] = useState("");
@@ -48,7 +38,6 @@ export const HomePage = ({ storesOnly = false }) => {
 
   // Modals
   const [studioRecord, setStudioRecord] = useState(null);
-  const [insightTarget, setInsightTarget] = useState(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [creating, setCreating] = useState(false);
   const [newForm, setNewForm] = useState({
@@ -62,7 +51,6 @@ export const HomePage = ({ storesOnly = false }) => {
     periodMonths: 12,
   });
 
-  const openNewsroomForDevice = rec => navigate("/news?device=" + encodeURIComponent(rec.productName));
 
   const fetchWorkspace = async () => {
     setLoading(true);
@@ -120,25 +108,19 @@ export const HomePage = ({ storesOnly = false }) => {
   if (storesOnly) return (
     <div className="space-y-6">
       <header className="locator-heading">
-        <div><div className="ops-kicker">Dịch vụ bảo hành</div>
-          <h1>Tìm cửa hàng bảo hành</h1>
-        </div>
+        <FolioTitle number="04" label="Bản đồ" accent="bảo hành">Tìm cửa hàng</FolioTitle>
         <Link className="ops-outline" to={records.length ? "/my-devices" : "/my-devices?add=1"}>{records.length ? "Thiết bị của tôi" : "Thêm thiết bị"} <span aria-hidden="true">↗</span></Link>
       </header>
       {loading ? <p>Đang tải thiết bị…</p> : records.length ?
         <StoreFinder records={records} serial={searchParams.get("serial")} onUpdate={updateRecord} /> :
-        <div className="ops-empty-map"><img src="/assets/city.webp" alt="" />Bạn chưa có hồ sơ. <Link className="ops-primary" to="/my-devices?add=1">Thêm thiết bị →</Link></div>}
+        <div className="ops-empty-map"><PaperMark type="stores"/><h2>Chưa có thiết bị</h2><p>Thêm thiết bị để tìm đúng nơi nhận bảo hành.</p> <Link className="ops-primary" to="/my-devices?add=1">Thêm thiết bị →</Link></div>}
     </div>
   );
 
   return (
     <div className="space-y-6">
       <div className="ops-heading" id="workspace-tabs">
-        <div className="space-y-2">
-          <div className="ops-kicker">Không gian cá nhân</div>
-          <h1>Hồ sơ bảo hành</h1>
-          <p className="text-muted">Tra cứu giấy tờ và kiểm tra thiết bị cần bảo hành sớm.</p>
-        </div>
+        <FolioTitle number="01" label="Kho giấy tờ" accent="bảo hành">Hồ sơ</FolioTitle>
         <div className="flex flex-wrap gap-2">
           <Link className="ops-outline" to="/news">Bản tin thiết bị</Link>
           <button className="ops-primary" onClick={() => setCreateOpen(true)}><Plus size={17}/> Thêm hồ sơ</button>
@@ -146,7 +128,7 @@ export const HomePage = ({ storesOnly = false }) => {
       </div>
 
       {!loading && expiring.length > 0 &&
-        <StoreFinder compact records={expiring} onUpdate={updateRecord} />}
+        <ExpiryFold records={expiring}><StoreFinder compact records={expiring} onUpdate={updateRecord} /></ExpiryFold>}
 
         <motion.div
           key="vault-view"
@@ -164,109 +146,19 @@ export const HomePage = ({ storesOnly = false }) => {
               ))}
             </div>
           ) : filteredRecords.length === 0 ? (
-            <div className="rounded-2xl bg-mist py-16 px-6 text-center space-y-2">
-              <p className="text-base font-semibold text-ink">
-                Chưa có hồ sơ phù hợp
-              </p>
-              <p className="text-sm text-muted">
-                Thử đổi bộ lọc hoặc thêm giấy bảo hành.
-              </p>
+            <div className="ops-empty-map">
+              <PaperMark />
+              {records.length ? <>
+                <h2>Không tìm thấy hồ sơ phù hợp</h2>
+                <button className="ops-outline" onClick={() => { setSearchText(""); setRecordFilter("all"); }}>Xóa bộ lọc</button>
+              </> : <>
+                <h2>Chưa có hồ sơ</h2>
+                <p>Lưu giấy bảo hành đầu tiên để theo dõi ngày hết hạn.</p>
+                <button className="ops-primary" onClick={() => setCreateOpen(true)}>Tạo hồ sơ đầu tiên →</button>
+              </>}
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filteredRecords.map((rec) => {
-                const meta = getRecordStatusMeta(rec.computedStatus, rec.daysRemaining);
-                return (
-                  <div
-                    key={rec._id}
-                    className="apple-card panel p-5 flex flex-col justify-between gap-6"
-                  >
-                    <div className="space-y-3">
-                      <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="font-mono text-muted">{rec.wbCode}</span>
-                        <span className="inline-flex items-center gap-1.5 font-medium text-ink">
-                          <span className={`w-1.5 h-1.5 rounded-full ${meta.dotClass}`} />
-                          {meta.label}
-                        </span>
-                      </div>
-
-                      <div className="space-y-1">
-                        <h3 className="text-base font-semibold text-ink leading-snug line-clamp-2">
-                          {rec.productName}
-                        </h3>
-                        <div className="font-mono text-xs text-muted">{rec.serialNumber}</div>
-                      </div>
-
-                      <div className="space-y-2 pt-2 text-xs text-muted">
-                        <div className="flex items-center gap-2">
-                          <Calendar className="w-3.5 h-3.5 text-muted shrink-0" />
-                          <span>
-                            {rec.customerName} · Hạn {formatDateVN(rec.endDate)}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <MapPin size={15} className="shrink-0"/>
-                          {rec.warrantyProvider || "Chưa có đơn vị bảo hành"}
-                        </div>
-
-                        {/* Warranty Validity Progress Bar */}
-                        <div className="pt-1.5 space-y-1">
-                          <div className="flex items-center justify-between text-xs text-muted">
-                            <span>Thời hạn đã qua</span>
-                            <span className="font-mono font-semibold text-ink">
-                              {rec.percentPassed ?? 0}%
-                            </span>
-                          </div>
-                          <div className="h-1.5 rounded-full bg-black/[0.08] overflow-hidden">
-                            <div
-                              className={`h-full rounded-full ${meta.barClass}`}
-                              style={{ width: `${Math.min(100, Math.max(2, rec.percentPassed ?? 0))}%` }}
-                            />
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-4 border-t border-black/[0.06]">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => setStudioRecord(rec)}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white hover:bg-brand hover:text-white text-xs font-medium text-ink transition-colors cursor-pointer"
-                        >
-                          <QrCode className="w-3.5 h-3.5" />
-                          <span>Thẻ QR</span>
-                        </button>
-                        <Link
-                          to={`/stores?serial=${encodeURIComponent(rec.serialNumber)}`}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white hover:bg-brand hover:text-white text-xs font-medium text-ink transition-colors"
-                          title="Tìm cửa hàng của đơn vị bảo hành"
-                        >
-                          <Navigation className="w-3.5 h-3.5 text-current" />
-                          <span>Tìm cửa hàng</span>
-                        </Link>
-                        <button
-                          type="button"
-                          onClick={() => openNewsroomForDevice(rec)}
-                          title="Xem lỗi phổ biến & bài viết cộng đồng về dòng máy này"
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white hover:bg-brand hover:text-white text-xs font-medium text-muted transition-colors cursor-pointer"
-                        >
-                          <TrendingUp className="w-3.5 h-3.5" />
-                          <span>Lỗi hay gặp</span>
-                        </button>
-                      </div>
-                      <Link
-                        to={`/lookup?q=${encodeURIComponent(rec.serialNumber)}`}
-                        className="inline-flex items-center gap-0.5 text-xs font-medium text-ink hover:text-muted transition-colors shrink-0"
-                      >
-                        <span>Chi tiết</span>
-                        <ChevronRight className="w-3.5 h-3.5" />
-                      </Link>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+            <ArchiveList records={filteredRecords} onQR={setStudioRecord}/>
           )}
 
         </motion.div>
@@ -275,14 +167,6 @@ export const HomePage = ({ storesOnly = false }) => {
         open={Boolean(studioRecord)}
         onClose={() => setStudioRecord(null)}
         record={studioRecord}
-      />
-
-      {/* Plug-and-play AI Device Warranty Insights Modal */}
-      <DeviceInsightsModal
-        open={Boolean(insightTarget)}
-        onClose={() => setInsightTarget(null)}
-        deviceName={insightTarget?.productName || ""}
-        category={insightTarget?.category || ""}
       />
 
       {/* Quick Issue New Certificate Modal */}

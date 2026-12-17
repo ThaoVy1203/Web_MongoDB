@@ -254,6 +254,7 @@ function Results({ provider, origin, compact, detailLink }) {
   const current=stores[selected];
   const recommended=storeOrder(stores,"smart")[0];
   const rated=stores.filter(s=>s.rating>0);
+  const sameChoice = recommended === 0 && (!rated.length || storeOrder(stores,"rating")[0] === 0);
   const community=stores.length>1 && stores.every(s=>s.feedback?.total>=5);
   const different=selected!==0;
   const explanation=stores.length===1 ? "Chỉ tìm thấy một địa chỉ phù hợp trong khu vực." :
@@ -280,14 +281,23 @@ function Results({ provider, origin, compact, detailLink }) {
   </div>;
 
   return <div className="store-explore">
+    <div className={"store-modes"+(sameChoice ? " is-compact" : "")} role="group" aria-label="Ưu tiên cửa hàng">
+      {[["smart","Gợi ý",Sparkles],["near","Gần nhất",LocateFixed],["rating","Điểm cao",Star]].map(([key,label,Icon])=>{
+        const blocked = key==="rating" && !rated.length;
+        const best = stores[storeOrder(stores,key)[0]];
+        return <button key={key} aria-label={label} aria-pressed={mode===key} disabled={blocked}
+          onClick={()=>{setMode(key);select(null);}}>
+          <span><Icon size={16}/>{label}</span>
+          {!sameChoice && <>
+            <strong>{blocked ? "Chưa có đánh giá" : best.street || best.address?.split(",")[0] || best.name}</strong>
+            {!blocked && <small>{distance(best.km)} · {best.rating ? best.rating+" ★ ("+(best.votes ?? 0)+")" : "Chưa có điểm"}</small>}
+          </>}
+        </button>;
+      })}
+    </div>
     <div className="store-compare">
       <aside className="store-options">
-        <div className="store-count"><h3>Chọn chi nhánh</h3><b>{stores.length} địa điểm</b></div>
-        <div className="store-modes" role="group" aria-label="Ưu tiên cửa hàng">
-          {[["smart","Gợi ý"],["near","Gần nhất"],["rating","Điểm cao"]].map(([key,label])=>
-            <button key={key} aria-pressed={mode===key} disabled={key==="rating"&&!rated.length}
-              onClick={()=>{setMode(key);select(null);}}>{label}</button>)}
-        </div>
+        <div className="store-count"><h3>Chi nhánh gần bạn</h3><b>{stores.length} địa điểm</b></div>
         <div className="store-choices" ref={choices}>
           {order.map(i=>{
             const s=stores[i];
@@ -324,7 +334,7 @@ function Results({ provider, origin, compact, detailLink }) {
         </div>
         <Place key={current.id} store={current} origin={origin} nearest={!selected} suggested={selected===recommended}/>
         <div className="store-reason">
-          <div><Sparkles size={16}/><p>{explanation} {current.reviews?.sample==="lowest_rating" && current.reviews.warranty>0 && "Có "+current.reviews.warranty+" bài nhắc tới bảo hành hoặc đổi trả trong mẫu điểm thấp."}</p></div>
+          <div><Sparkles size={16}/><p>{!current.rating && !community && "Chưa có điểm đánh giá cho địa chỉ này. "}{explanation} {current.reviews?.sample==="lowest_rating" && current.reviews.warranty>0 && "Có "+current.reviews.warranty+" bài nhắc tới bảo hành hoặc đổi trả trong mẫu điểm thấp."}</p></div>
           <button onClick={()=>feedback.current?.scrollIntoView({block:"start",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"})}>Xem đánh giá <ChevronDown size={15}/></button>
         </div>
       </div>
@@ -338,7 +348,9 @@ function Results({ provider, origin, compact, detailLink }) {
 
 function MapIntro({ record, compact }) {
   return <div className="locator-intro">
-    <img src="/assets/city.webp" alt=""/>
+    <img src="/assets/hero-shop-1440.webp" srcSet="/assets/hero-shop-720.webp 720w, /assets/hero-shop-1440.webp 1440w"
+      sizes="(max-width: 800px) 94vw, 58vw" alt=""/>
+    <small className="locator-photo-label">Ảnh minh họa</small>
     <div>
       {!compact && <div className="ops-kicker">Bản đồ bảo hành</div>}
       <h3>{!record ? "Chọn thiết bị để bắt đầu" : !record.warrantyProvider ? "Bổ sung đơn vị bảo hành" : "Tìm " + record.warrantyProvider + " gần bạn"}</h3>
@@ -368,6 +380,9 @@ function Device({ record, ordered, onChange, onUpdate }) {
         {formatDateVN(record.endDate)}
       </div>
       <ProviderEditor key={record._id} record={record} onUpdate={onUpdate}/>
+      <Link className="device-news-link" to={"/news?device=" + encodeURIComponent(record.productName)}>
+        Bài báo và lỗi thường gặp <ArrowUpRight size={16}/>
+      </Link>
     </>}
   </div>;
 }

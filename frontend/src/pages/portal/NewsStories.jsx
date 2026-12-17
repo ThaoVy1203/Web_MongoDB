@@ -1,5 +1,8 @@
 import { Link } from "react-router-dom";
 import { ArrowUpRight } from "lucide-react";
+import { useState } from "react";
+import { useDeviceInsights } from "../../hooks/useDeviceInsights";
+import { articles } from "../../utils/newsArticles";
 import "./news.css";
 
 export const guides = [
@@ -60,12 +63,41 @@ export function Cover({ story, eager }) {
   </div>;
 }
 
-export function NewsPreview() {
+function DeviceHeadlines({ devices }) {
+  const [choice, setChoice] = useState("");
+  const record = devices.find(r => r._id === choice) || devices[0];
+  const [requested, setRequested] = useState(false);
+  const { insight, loading, error, refresh } = useDeviceInsights(requested ? record.productName : "", record.category);
+  const stories = articles(insight?.deviceName === record.productName ? insight.sources : []).slice(0,3);
+  return <div className="device-headlines">
+    <div className="headline-controls">
+      <select aria-label="Chọn thiết bị để xem tin" value={record._id}
+        onChange={e => { setChoice(e.target.value); setRequested(true); }}>
+        {devices.map(r => <option key={r._id} value={r._id}>{r.productName}</option>)}
+      </select>
+      {!requested ? <button onClick={() => setRequested(true)}>Tìm bài báo và lỗi thường gặp</button> :
+        <Link to={"/news?device="+encodeURIComponent(record.productName)}>Xem chi tiết và lỗi thường gặp <ArrowUpRight size={16}/></Link>}
+    </div>
+    {requested && (loading ? <p role="status">Đang tìm bài liên quan…</p> :
+      error ? <p role="alert">{error} <button onClick={refresh}>Thử lại</button></p> :
+      !stories.length ? <p role="status">Chưa có bài khớp với {record.productName}. Mở chi tiết để xem gợi ý kiểm tra chung.</p> :
+      <div className="press-grid">{stories.map(item =>
+        <a key={item.url} href={item.url} target="_blank" rel="noopener noreferrer">
+          <Cover story={item}/>
+          <span className="press-tag">{item.source || item.kind} {item.date && "· "+item.date}</span>
+          <h3>{item.title} ↗</h3>
+        </a>)}</div>)}
+    <h3 className="guides-heading">Cẩm nang bảo hành</h3>
+  </div>;
+}
+
+export function NewsPreview({ devices }) {
   return <section className="press-preview">
     <div className="press-heading">
       <h2>Bản tin thiết bị</h2>
       <Link to="/news">Xem tất cả <ArrowUpRight size={18}/></Link>
     </div>
+    {!!devices?.length && <DeviceHeadlines devices={devices}/>}
     <div className="press-grid">
       {guides.slice(0,3).map(story => <Link key={story.id} to={"/news?story=" + story.id}>
         <Cover story={story}/>

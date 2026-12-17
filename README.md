@@ -63,10 +63,39 @@ npm run dev
 
 ## Kiểm thử từ thư mục gốc
 
+Dùng Node.js 22.14 trở lên và Chrome. Chạy lần đầu cần Internet để tải thư viện, ChromeDriver và MongoDB. Cài đặt và chạy toàn bộ bằng các lệnh sau.
+
 ```bash
-node --test backend/test/*.test.js frontend/test/*.test.js
-npm --prefix frontend run build
+npm ci
+npm --prefix backend ci
+npm --prefix frontend ci
+npm test
 ```
+
+Chạy riêng bằng `npm run test:unit` hoặc `npm run test:e2e`. Trên Windows, nếu PowerShell chặn `npm.ps1`, dùng `npm.cmd` thay cho `npm` trong các lệnh trên. Ví dụ, `npm.cmd test` chạy toàn bộ bộ kiểm thử.
+
+Để xem Selenium thao tác trên Chrome trong PowerShell, dùng
+
+```powershell
+$env:SHOW_BROWSER = '1'
+try { npm.cmd run test:e2e } finally { Remove-Item Env:SHOW_BROWSER }
+```
+
+Bộ [Selenium và kiểm thử tích hợp](e2e/warranty.test.js) tự build React, mở Express trên cổng tạm và chạy MongoDB cục bộ riêng. Không cần khởi động web, điền khóa API hay tạo tài khoản trước. Sau khi chạy, bộ test dọn dữ liệu tạm. Khi một ca giao diện lỗi, xem ảnh trong `test-results/<mã ca>.png` và URL trong terminal.
+
+- Selenium kiểm tra đăng ký, đăng nhập, hồ sơ, nhắc hạn, tìm thiết bị, QR, tải PNG và lịch, gia hạn, trợ lý AI, bản tin, GPS, bản đồ và đánh giá chi nhánh.
+- Kiểm thử tích hợp kiểm tra quyền giữa tài khoản, phiên đăng nhập, xóa hồ sơ, trùng serial, chống trùng bài và hạn mức SearchApi khi nhiều yêu cầu chạy đồng thời.
+- Dữ liệu AI, GPS, địa điểm, đánh giá, tuyến đường và nguồn tin được mô phỏng. Bộ test kiểm tra lệnh in và tệp tải về. Chất lượng OCR, bản đồ trực tuyến, bản in giấy và thông tin chi nhánh thực tế cần kiểm tra riêng.
+
+### Kiểm thử cửa hàng với dịch vụ thật
+
+Chạy riêng `npm.cmd run test:live` trên PowerShell. Lệnh này nằm ngoài `npm test`. Thêm `$env:SHOW_BROWSER='1'` trước khi chạy để xem Chrome thao tác.
+
+Kịch bản chọn Đà Nẵng, so sánh ba chế độ xếp hạng FPT Shop, vẽ tuyến OSRM và kiểm tra mẫu đánh giá cùng hai câu hỏi do AI tạo. Cần `backend/.env` có kết nối MongoDB, khóa SearchApi, cấu hình AI văn bản và ít nhất một chi nhánh FPT Shop tại Đà Nẵng đã xác minh còn hạn trong `searchApiBranches`.
+
+Mỗi lần chạy dùng tối đa một yêu cầu SearchApi và một yêu cầu AI. Nếu có mẫu cũ, lần chạy tiếp theo có thể tiếp tục tốn credit vì kết quả mới chỉ lưu trong MongoDB tạm. Bộ đếm `searchApiUsage` của web vẫn ghi nhận lượt gọi thật. Nếu mọi mẫu đã là 1–4 sao, bài test đọc kết quả đã lưu. Không dùng dữ liệu giả khi mất mạng.
+
+Để thử thêm vị trí thật của máy, bật `$env:SHOW_BROWSER='1'` và `$env:LIVE_GPS='1'`, chạy lại lệnh rồi cấp quyền vị trí trong Chrome. Photon sẽ nhận vị trí làm tròn để tìm cửa hàng gần máy. Khi xong, chạy `Remove-Item Env:LIVE_GPS`. Mặc định chỉ dùng khu vực Đà Nẵng.
 
 Máy chủ không tự tạo dữ liệu mẫu. Đăng ký tài khoản để bắt đầu. Nếu bỏ trống khóa JWT, máy chủ tạo khóa tạm và người dùng cần đăng nhập lại sau mỗi lần khởi động.
 
@@ -100,8 +129,6 @@ Chạy npm ci trong backend sau khi cập nhật. Khởi động API như bình 
 - Chỉ bật ai cho nguồn cho phép xử lý ngoài hệ thống. WARRANTY_FORUM_AI=off mặc định. Khi bật on, nội dung RSS Tinh tế phù hợp được chuyển đến ASSISTANT_PROVIDER với ASSISTANT_TEXT_MODEL, tối đa 8 bài mỗi nguồn mỗi lượt. Bộ lọc bỏ số điện thoại thông thường, email và URL nhưng không đảm bảo ẩn danh toàn bộ văn bản. Không gửi vị trí, hồ sơ hay giấy bảo hành của người dùng cho mô hình này.
 - POST /v1/warranty/signals chỉ đọc MongoDB, tối đa 3 địa điểm, 100 bài gần nhất mỗi nhóm và tối đa 6 liên kết mỗi kênh VOZ, Facebook và nguồn khác. Cần ít nhất 5 bài đã phân loại tại mỗi điểm để gợi ý. Điểm so sánh = 0.65 × (tích cực + trung lập / 2 + 3) / (tổng + 6) + 0.35 / (1 + km / 5). Khoảng cách là đường thẳng. Đây là chỉ báo tham khảo, không xác minh nơi tiếp nhận bảo hành.
 - GOOGLE_PLACES_API_KEY để trống mặc định. Nếu sử dụng, bật Places API (New) trong Google Cloud, giới hạn khóa phía server và đặt hạn ngạch trước khi dùng vì Text Search có trường rating có thể phát sinh phí. POST /v1/warranty/ratings chỉ được gọi khi khách hàng bấm xem sao, gửi tên đơn vị và vị trí làm tròn. Tối đa 3 lần mỗi tài khoản và 20 lần mỗi tiến trình mỗi phút. Danh sách Google Maps riêng, không lưu điểm trong MongoDB và không chuyển dữ liệu đó cho AI. Người xem cần đối chiếu địa chỉ.
-
-Kiểm thử tại thư mục gốc với node --test backend/test/*.test.js frontend/test/*.test.js.
 
 ### Bản tổng hợp AI
 

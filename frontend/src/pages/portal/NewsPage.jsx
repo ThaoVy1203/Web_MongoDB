@@ -1,27 +1,14 @@
+import { FolioTitle } from "../../components/common/Folio";
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ArrowUpRight, Bookmark, RefreshCw, Search, X } from "lucide-react";
 import { recordsApi } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
 import { useDeviceInsights } from "../../hooks/useDeviceInsights";
+import { articles, webLink } from "../../utils/newsArticles";
 import { Cover, guides } from "./NewsStories";
 
 const filters = ["Tất cả", "Báo chí", "Cộng đồng", "Cẩm nang", "Đã lưu"];
-const webLink = url => /^https?:\/\/[^/\s]+/i.test(url || "");
-
-function articles(sources = []) {
-  const seen = new Set();
-  return sources.filter(s => {
-    if (!s.title || !webLink(s.url) || seen.has(s.url)) return false;
-    seen.add(s.url);
-    return true;
-  }).map(s => ({
-    id: s.url, url: s.url, title: s.title, snippet: s.snippet,
-    source: s.source, imageUrl: webLink(s.imageUrl) ? s.imageUrl : "",
-    kind: s.channel?.startsWith("news_") ? "Báo chí" : "Cộng đồng",
-    date: s.publishedAt?.slice(0, 10).split("-").reverse().join("/")
-  }));
-}
 
 function readSaved(key) {
   try {
@@ -140,7 +127,7 @@ function NewsFeed({ storageKey, personal }) {
 
   return <div className="press">
     <header className="press-heading">
-      <h1>Bản tin thiết bị</h1>
+      <FolioTitle number="05" label="Báo chí & cộng đồng" accent="thiết bị">Bản tin</FolioTitle>
       <form key={device} onSubmit={e => {e.preventDefault(); choose(e.currentTarget.elements.model.value);}}>
         <input type="search" name="model" required minLength={2} pattern=".*\S.*\S.*" maxLength={120}
           defaultValue={device} aria-label="Tên dòng máy" placeholder="Nhập tên dòng máy…"/>
@@ -164,17 +151,23 @@ function NewsFeed({ storageKey, personal }) {
       </button>)}
     </div>
     {showNews && status && <p className="press-status" role="status">{status}</p>}
+    {showNews && insight?.deviceName === device && !!insight.topCommonIssues?.length &&
+      <section className="device-notes" key={device + months}>
+        <h2>{news.length && !insight.generalChecks ? "Gợi ý kiểm tra cho " + device : "Gợi ý kiểm tra chung"}</h2>
+        <p>{news.length ? "Đối chiếu triệu chứng trên máy của bạn với các bài viết bên dưới." :
+          "Chưa có nguồn xác nhận các lỗi này trên " + device + ". Bạn có thể thử tìm bằng tên model ngắn hơn."}</p>
+        <div>{insight.topCommonIssues.map((issue,i) =>
+          <details key={i}><summary>{issue.title}</summary><p>{issue.symptoms}</p></details>)}</div>
+        {!!insight.preExpiryChecklist?.length && <details className="press-notes">
+          <summary>Việc cần làm trước khi hết bảo hành</summary>
+          {insight.preExpiryChecklist.map((task,i) => <label key={i}><input type="checkbox"/> {task}</label>)}
+        </details>}
+      </section>}
     {saveError && <p role="alert">Không lưu được bài. Hãy kiểm tra bộ nhớ trình duyệt.</p>}
     {visible.length > 0 ? <div className="press-front" key={filter}>
       {card(visible[0], true)}
       {visible.length > 1 && <div className="press-side">{visible.slice(1,4).map(s => card(s))}</div>}
     </div> : !loading && <p className="py-8">{filter === "Đã lưu" ? "Nhấn biểu tượng đánh dấu trên bài viết để lưu vào trình duyệt này." : !status && "Chưa có bài thuộc mục này."}</p>}
-    {showNews && news.length > 0 && !!insight.topCommonIssues?.length &&
-      <details className="press-notes">
-        <summary>Gợi ý kiểm tra cho {device}</summary>
-        {insight.topCommonIssues.map((issue,i) => <p key={i}><strong>{issue.title}</strong> {issue.symptoms}</p>)}
-        {insight.preExpiryChecklist?.map((task,i) => <label key={i}><input type="checkbox"/> {task}</label>)}
-      </details>}
     {visible.length > 4 && <div className="press-grid">{visible.slice(4).map(s => card(s))}</div>}
     {story && <Reader story={story} bookmark={bookmark(story)} close={() => {
       setReader(null);

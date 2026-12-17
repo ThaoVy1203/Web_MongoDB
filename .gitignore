@@ -17,6 +17,7 @@ frontend/.env
 basic_skeleton_webapi/
 
 # Build outputs & caches
+test-results/
 dist/
 build/
 frontend/dist/

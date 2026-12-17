@@ -44,11 +44,14 @@
 .locator-current svg { color:#b4430b; }
 .locator-current small,.locator-list small { display:block; color:var(--muted); font-size:12px; margin-top:3px; }
 .locator-intro { position:relative; overflow:hidden; isolation:isolate; border-radius:22px; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; background:#0c0d0e; color:white; padding:36px; min-height:480px; }
-.locator-intro img { position:absolute; z-index:-1; top:1%; height:69%; width:100%; object-fit:contain; mix-blend-mode:lighten; }
-.locator-intro > div { width:100%; text-align:center; }
-.locator-intro .ops-kicker { justify-content:center; color:#efefef; }
+.locator-intro img { position:absolute; z-index:-1; inset:0; height:100%; width:100%; object-fit:cover; }
+.locator-intro::before { content:""; position:absolute; inset:0; z-index:0; background:linear-gradient(transparent 10%, #120c0770 46%, #130d09ed 100%); }
+.locator-intro > div { position:relative; width:100%; }
+.locator-photo-label { position:absolute; top:16px; right:16px; padding:5px 10px; background:#1d120da6; border-radius:10px; font-size:11px; }
+.locator-layout:not(.is-exploring) .locator-panel > button.ops-outline { margin-top:15px; }
+.locator-intro .ops-kicker { color:#efefef; }
 .locator-intro h3,.locator-none h3 { font-size:clamp(24px,2.2vw,34px); margin:12px 0 8px; }
-.locator-intro p { max-width:410px; margin:auto; line-height:1.6; color:#b7babc; }
+.locator-intro p { max-width:480px; line-height:1.6; color:#f4f2ee; }
 .locator-none,.locator-loading { display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:14px; padding:28px; }
 .locator-none > svg,.locator-loading svg { color:#c64a10; }
 .locator-results { overflow:hidden; align-self:start; }
@@ -93,7 +96,6 @@
 .locator-mini .locator-panel,.locator-mini .locator-results { padding:0; border:0; box-shadow:none; }
 .locator-mini .locator-device { padding-bottom:12px; margin-bottom:12px; }
 .locator-mini .locator-intro { min-height:300px; }
-.locator-mini .locator-intro img { height:55%; }
 .locator-mini .locator-intro h3 { font-size:21px; }
 @media(prefers-reduced-motion:no-preference) {
   .locator-intro img,.locator-place { animation:locator-in .5s ease-out; }
@@ -103,8 +105,7 @@
 @media(max-width:900px) {
   .locator-layout { grid-template-columns:minmax(0,1fr); gap:16px; }
   .locator-intro { min-height:320px; padding:22px; }
-  .locator-intro img { height:55%; }
-  .locator-intro .ops-kicker { display:none; }
+    .locator-intro .ops-kicker { display:none; }
   .locator-panel { display:grid; grid-template-columns:1fr 1fr; gap:22px; }
   .locator-device { border:0; margin:0; padding:0; min-width:0; }
   .locator-location { min-width:0; }
@@ -129,3 +130,5 @@
   .locator-actions { max-width:none; width:100%; }
   .locator-route { flex:1; }
 }
+.device-news-link { display:inline-flex; align-items:center; gap:5px; grid-column:1/-1; margin-top:6px; color:#9c3c10; font-weight:600; font-size:14px; }
+.device-news-link:hover { text-decoration:underline; }

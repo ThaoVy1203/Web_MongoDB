@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ChevronRight, Laptop, Smartphone, Headphones, Monitor, Search, Plus } from "lucide-react";
+import { ChevronRight, Search, Plus } from "lucide-react";
 import { recordsApi } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
 import { orderedDevices } from "../../utils/storeSearch";
 import { deviceFilter, uniqueDevice } from "../../utils/deviceSearch";
 import { getRecordStatusMeta } from "../../utils/format";
+import { deviceIcon } from "./Folio";
 import "./devicePicker.css";
 
 export function useSavedDevices(enabled = true) {
@@ -26,14 +27,6 @@ export function useSavedDevices(enabled = true) {
     ...(result?.user === user ? result : {}),
     retry() { setResult(null); setAttempt(n => n + 1); },
   };
-}
-
-function deviceIcon(record) {
-  const name = record.category + " " + record.productName;
-  if (/laptop|macbook|máy tính/i.test(name)) return Laptop;
-  if (/tai nghe|airpods/i.test(name)) return Headphones;
-  if (/điện thoại|iphone|phone/i.test(name)) return Smartphone;
-  return Monitor;
 }
 
 export function DevicePicker({ devices, failed, retry, onPick }) {

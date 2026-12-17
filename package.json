@@ -1,0 +1,18 @@
+{
+  "name": "warrantyops-tests",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.14"
+  },
+  "scripts": {
+    "test": "npm run test:unit && npm run test:e2e",
+    "test:unit": "node --test backend/test/*.test.js frontend/test/*.test.js",
+    "test:e2e": "node --test --test-concurrency=1 e2e/*.test.js",
+    "test:live": "node --test e2e/stores.live.js"
+  },
+  "devDependencies": {
+    "mongodb-memory-server-core": "^12.0.0",
+    "selenium-webdriver": "^4.55.0"
+  }
+}

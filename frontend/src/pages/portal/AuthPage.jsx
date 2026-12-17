@@ -1,3 +1,4 @@
+import { PaperMark } from "../../components/common/Folio";
 import { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -55,8 +56,8 @@ export const AuthPage = () => {
     <div className="ops-auth">
       <aside>
         <div className="ops-kicker">WarrantyOps</div>
-        <h2>Mọi thiết bị.<br />Một sổ bảo hành.</h2>
-        <img src="/assets/assistant.webp" alt=""/>
+        <h2>Giấy tờ gọn.<br/><em>Nhớ hạn dễ.</em></h2>
+        <PaperMark/>
       </aside>
       <motion.div
         initial={{ opacity: 0, y: 12 }}

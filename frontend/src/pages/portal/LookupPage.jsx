@@ -1,3 +1,4 @@
+import { DeviceArtwork, FolioTitle, PaperMark } from "../../components/common/Folio";
 import { DevicePicker, useSavedDevices } from "../../components/common/DevicePicker";
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -106,18 +107,10 @@ export const LookupPage = () => {
     device && (device.computedStatus === "expired" || device.computedStatus === "rejected");
 
   return (
-    <div className="max-w-5xl mx-auto space-y-8">
-      {/* Header & Mode Switch */}
-      <div className="bg-white border border-black/10 rounded-3xl p-5 sm:p-9">
-        <div className="space-y-5">
-        <div className="ops-kicker">Sổ bảo hành</div>
-        <h1 className="font-display text-3xl sm:text-4xl font-semibold text-ink tracking-[-0.03em]">
-          Tra cứu bảo hành
-        </h1>
-
-
-        {/* Single vs Batch Toggle */}
-        <div className="inline-flex p-1 rounded-full bg-mist">
+    <div className="finder-page space-y-6">
+      <div className="ops-heading">
+        <FolioTitle number="03" label="Tra cứu" accent="bảo hành">Tra cứu</FolioTitle>
+        <div className="finder-tabs inline-flex p-1 rounded-full bg-mist">
           <button
             type="button"
             onClick={() => setMode("single")}
@@ -140,13 +133,17 @@ export const LookupPage = () => {
           </button>
         </div>
 
-        {mode === "single" && (initialQ ? (
+      </div>
+      {mode === "single" && (initialQ ? (
           <div><button type="button" className="ops-text-link" onClick={() => setSearchParams({})}>
             <RefreshCw size={16}/> Chọn thiết bị khác
           </button></div>
-        ) : <DevicePicker {...saved} onPick={q => setSearchParams({ q })}/>)}
-        </div>
-      </div>
+        ) : <div className="finder-search">
+          <aside><PaperMark type="lookup"/><h2>Tìm bằng tên máy</h2>
+            <p>Chọn thiết bị đã lưu hoặc nhập tên máy, nơi bảo hành, số serial hay IMEI.</p>
+          </aside>
+          <DevicePicker {...saved} onPick={q => setSearchParams({ q })}/>
+        </div>)}
 
       {/* BATCH CHECK MODE */}
       {mode === "batch" && (
@@ -156,7 +153,7 @@ export const LookupPage = () => {
               Tra cứu tối đa 40 thiết bị
             </h2>
             <p className="text-xs text-muted mt-0.5">
-              Phù hợp cho doanh nghiệp kiểm kê nhanh hạn bảo hành dàn máy. Nhập mỗi mã 1 dòng hoặc phân tách bằng dấu phẩy.
+              Nhập mỗi mã trên một dòng hoặc ngăn cách bằng dấu phẩy.
             </p>
           </div>
           <form onSubmit={handleBatchSubmit} className="space-y-3">
@@ -283,7 +280,7 @@ export const LookupPage = () => {
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          className="rounded-2xl bg-white border border-black/[0.08] overflow-hidden shadow-[0_8px_30px_rgba(15,23,42,0.04)]"
+          className="finder-result rounded-2xl bg-white border border-black/[0.08] overflow-hidden shadow-[0_8px_30px_rgba(15,23,42,0.04)]"
         >
           {/* Warning Ribbon for Revoked / Expired */}
           {device.computedStatus === "rejected" && (
@@ -404,7 +401,7 @@ export const LookupPage = () => {
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <span className="font-semibold text-ink flex items-center gap-1.5">
                     <Calendar className="w-4 h-4 text-ink" />
-                    Timeline Thời hạn Bảo hành ({device.periodMonths} tháng)
+                    Thời hạn bảo hành ({device.periodMonths} tháng)
                   </span>
                   <span className="font-mono font-bold text-ink px-2.5 py-0.5 rounded-full bg-white">
                     Đã sử dụng {device.percentPassed}%
@@ -511,18 +508,7 @@ export const LookupPage = () => {
             {/* Right Column: Executive Digital Pass QR Card */}
             <div className="lg:col-span-4 space-y-5">
               <div className="rounded-2xl bg-brand text-white p-6 flex flex-col items-center text-center space-y-4 shadow-[0_16px_40px_rgba(10,10,10,0.14)]">
-                {device.image && (
-                  <div className="w-full h-36 rounded-2xl overflow-hidden bg-white/10">
-                    <img
-                      src={device.image}
-                      alt={device.productName}
-                      onError={(e) => {
-                        e.currentTarget.style.display = "none";
-                      }}
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                )}
+                <div className="pass-art"><DeviceArtwork record={device}/></div>
 
                 <div className="p-3 bg-white rounded-2xl">
                   <QRCodeSVG
@@ -534,9 +520,9 @@ export const LookupPage = () => {
                 <div className="space-y-1">
                   <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-white">
                     <QrCode className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>Thẻ QR Xác Thực Điện Tử</span>
+                    <span>Thẻ QR bảo hành</span>
                   </div>
-                  <p className="text-xs text-[#A1A1A6] leading-relaxed">
+                  <p className="text-xs text-blue-100 leading-relaxed">
                     Xuất trình mã này tại quầy tiếp nhận để tra cứu hồ sơ gốc tức thì.
                   </p>
                 </div>

@@ -3,8 +3,7 @@ import { NewsPreview } from "./NewsStories";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
-  ArrowLeft, ArrowRight, ArrowUpRight, BellRing, ChevronDown, CirclePlus,
-  MapPin, MessageCircle, Plus, ScanLine, X,
+  ArrowRight, ArrowUpRight, ChevronDown, CirclePlus, X,
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 
@@ -13,29 +12,7 @@ import { useDeviceInsights } from "../../hooks/useDeviceInsights";
 import { formatDateVN } from "../../utils/format";
 import "./landing.css";
 
-const scenes = [
-  {
-    image: "headphones", alt: "Tai nghe không dây màu bạc", label: "Bảo hành", caption: "Hồ sơ thiết bị",
-    eyebrow: "Sổ bảo hành điện tử", title: ["Mọi thiết bị.", "Một sổ bảo hành"],
-    body: "Lưu giấy tờ, tra cứu bằng mã QR và nhận nhắc nhở trước khi bảo hành hết hạn 30 ngày.",
-    action: "Thêm thiết bị", to: "/my-devices?add=1", icon: Plus,
-    note: "Nhắc trước 30 ngày", noteIcon: BellRing, noteLink: "/home?filter=expiring",
-  },
-  {
-    image: "city", alt: "Mô hình minh họa đường đi đến cửa hàng", label: "Bản đồ", caption: "Cửa hàng gần bạn",
-    eyebrow: "Bản đồ bảo hành", title: ["Đúng cửa hàng.", "Gần nơi bạn ở"],
-    body: "Chọn thiết bị và khu vực để tìm cửa hàng theo tên đơn vị bảo hành ghi trên giấy.",
-    action: "Tìm cửa hàng", to: "/stores", icon: MapPin,
-    note: "GPS hoặc khu vực", noteIcon: MapPin, noteLink: "/stores",
-  },
-  {
-    image: "assistant", alt: "Robot trợ lý thiết bị", label: "Trợ lý", caption: "Lỗi thường gặp",
-    eyebrow: "Trợ lý thiết bị", title: ["Máy gặp lỗi?", "Tra theo tên máy"],
-    body: "Xem các lỗi thường gặp và những bài viết liên quan đến dòng thiết bị bạn đang dùng.",
-    action: "Hỏi trợ lý", icon: MessageCircle,
-    note: "Xem bản tin lỗi", noteIcon: MessageCircle, noteLink: "/news",
-  },
-];
+import { WarrantyDesk } from "./WarrantyDesk";
 
 const questions = [
   ["Làm sao để thêm giấy bảo hành?", "Chọn Thêm thiết bị, nhập tên máy, serial, ngày mua, thời hạn và đơn vị bảo hành. Bạn có thể bổ sung tên đơn vị cho hồ sơ cũ ở mục Tìm cửa hàng."],
@@ -50,7 +27,7 @@ function Assistant({ record }) {
   const [submitted, setSubmitted] = useState("");
   return <>
     <div className="ops-bot-intro">
-      <img src="/assets/assistant.webp" alt="" />
+      <img src="/assets/hero-repair-144.webp" alt="" />
       <p>Nhập tên máy để mình tìm các lỗi thường gặp trong 6 tháng qua.</p>
     </div>
     <form className="ops-search" onSubmit={e => {
@@ -79,12 +56,9 @@ export function LandingPage() {
   const navigate = useNavigate();
   const saved = useSavedDevices();
   const record = saved.devices?.[0];
-  const [index, setIndex] = useState(0);
+  const [assistantRecord, setAssistantRecord] = useState(null);
   const [panel, setPanel] = useState("");
   const dialog = useRef(null);
-  const touch = useRef(null);
-  const scene = scenes[index];
-  const step = direction => setIndex(i => (i + direction + scenes.length) % scenes.length);
   const open = type => {
     setPanel(type);
     dialog.current.showModal();
@@ -101,54 +75,12 @@ export function LandingPage() {
 
   return (
     <div className="ops-landing">
-      <section className="ops-hero" aria-label="Khám phá WarrantyOps" aria-roledescription="Trình chiếu"
-        onKeyDown={e => {
-          if (e.key === "ArrowRight") step(1);
-          if (e.key === "ArrowLeft") step(-1);
-        }}>
-        <div className="ops-container">
-          <div className="ops-stage">
-            <div className="ops-copy" key={index} aria-live="polite">
-              <div className="ops-kicker">{scene.eyebrow}</div>
-              <h1>{scene.title[0]}<br/>{scene.title[1]}<span>.</span></h1>
-              <p>{scene.body}</p>
-              <div className="ops-actions">
-                {scene.to ? <Link to={scene.to} className="ops-cta"><scene.icon size={19}/>{scene.action}</Link>
-                  : <button onClick={() => open("assistant")} className="ops-cta"><scene.icon size={19}/>{scene.action}</button>}
-                <button className="ops-ghost" onClick={() => user ? open("lookup") : navigate("/lookup")}><ScanLine size={19}/> Tra cứu nhanh</button>
-              </div>
-            </div>
-            <div className="ops-product" key={scene.image}
-              onTouchStart={e => {touch.current = e.touches[0].clientX;}}
-              onTouchEnd={e => {
-                const delta = touch.current - e.changedTouches[0].clientX;
-                if (Math.abs(delta) > 60) step(Math.sign(delta));
-              }}>
-              <img className={"ops-visual " + scene.image} src={"/assets/" + scene.image + ".webp"} alt={scene.alt} fetchPriority="high" />
-              <Link to={scene.noteLink} className="ops-note">
-                <span className="ops-hotspot" />
-                <svg viewBox="0 0 100 50" fill="none" aria-hidden="true"><path d="M0 0L48 49H100" stroke="currentColor" vectorEffect="non-scaling-stroke"/></svg>
-                <span className="ops-note-label"><scene.noteIcon size={16}/>{scene.note}</span>
-              </Link>
-            </div>
-          </div>
-          <div className="ops-switch">
-            <div className="ops-scenes" role="group" aria-label="Chọn tính năng">
-              {scenes.map((s,i) => <button key={s.image} aria-pressed={index === i} onClick={() => setIndex(i)}>
-                <img src={"/assets/" + s.image + ".webp"} alt=""/>
-                <span><small>0{i+1} / {s.label}</small><b>{s.caption}</b></span>
-              </button>)}
-            </div>
-            <div className="ops-arrows">
-              <button aria-label="Nội dung trước" onClick={() => step(-1)}><ArrowLeft size={20}/></button>
-              <button aria-label="Nội dung tiếp theo" onClick={() => step(1)}><ArrowRight size={20}/></button>
-            </div>
-          </div>
-        </div>
-      </section>
+      <WarrantyDesk saved={saved} user={user}
+        lookup={() => user ? open("lookup") : navigate("/lookup")}
+        assistant={item => {setAssistantRecord(item); open("assistant");}}/>
 
       <div className="ops-container">
-        <NewsPreview />
+        <NewsPreview devices={saved.devices} />
         <section className="ops-pass">
           <div>
             <div className="ops-kicker">Tra cứu bảo hành</div>
@@ -179,7 +111,7 @@ export function LandingPage() {
             <h2 id="ops-title">{panel === "assistant" ? "Trợ lý thiết bị" : "Tra cứu nhanh"}</h2>
             <button aria-label="Đóng" onClick={() => dialog.current.close()}><X size={22}/></button>
           </div>
-          {panel === "assistant" ? <Assistant record={record}/> : panel === "lookup" && <>
+          {panel === "assistant" ? <Assistant record={assistantRecord}/> : panel === "lookup" && <>
             <DevicePicker {...saved} onPick={serial => navigate("/lookup?q=" + encodeURIComponent(serial))}/>
             <Link className="ops-text-link" to="/my-devices"><CirclePlus size={18}/> Xem sổ thiết bị</Link>
           </>}
