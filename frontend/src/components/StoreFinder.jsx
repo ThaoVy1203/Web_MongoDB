@@ -1,13 +1,17 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { PrepareWarranty } from "./WarrantyAssistant";
+import { WarrantySignals, GoogleRatings } from "./WarrantySignals";
+import { useCallback, lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { LocateFixed, MapPin, Navigation, Search, Store, Clock3, Pencil, ChevronDown, ChevronRight, Copy, ArrowUpRight, Headphones, Laptop, Smartphone } from "lucide-react";
-import { recordsApi } from "../api/client";
+import { Route, Sparkles, Star, CheckCircle2, LocateFixed, MapPin, Navigation, Search, Store, Clock3, Pencil, ChevronDown, ChevronRight, Copy, ArrowUpRight, Headphones, Laptop, Smartphone } from "lucide-react";
+import { combineStores, storeOrder, drivingRoute } from '../utils/storeChoices';
+import { apiClient, recordsApi } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { formatDateVN } from "../utils/format";
 import { orderedDevices, searchAreas, searchStores } from "../utils/storeSearch";
 import { ProviderField } from "./common/ProviderField";
 
 import "./storeFinder.css";
+import "./storeExplore.css";
 
 const primary = "inline-flex justify-center items-center gap-2 px-4 py-2.5 bg-brand text-white rounded-xl text-sm";
 const StoreMap = lazy(() => import("./StoreMap"));
@@ -68,14 +72,15 @@ function LocationPicker({ location }) {
     setAreas([]);
     setMessage("");
   }
-  async function find(event) {
+  async function find(event,term=query) {
     event.preventDefault();
-    if (query.trim().length < 2) return;
+    if (term.trim().length < 2) return;
+    setQuery(term);
     clear();
     const id = request.current;
     setMessage("Đang tìm khu vực…");
     try {
-      const results = await searchAreas(query);
+      const results = await searchAreas(term);
       if (id !== request.current) return;
       setAreas(results);
       setMessage(results.length ? "Chọn điểm xuất phát" : "Chưa tìm thấy. Thử thêm tên tỉnh hoặc thành phố.");
@@ -102,6 +107,8 @@ function LocationPicker({ location }) {
           placeholder="Phường, quận, thành phố…" onChange={e => { clear(); setQuery(e.target.value); }}/>
         <button disabled={pending || query.trim().length < 2} aria-label="Tìm khu vực"><Search size={18}/></button>
       </form>
+      {!message && !query && <div className="store-cities">{["Đà Nẵng","Hà Nội","TP Hồ Chí Minh"].map(city=>
+        <button key={city} onClick={event=>find(event,city)}>{city}</button>)}</div>}
       {message && <p role="status">{message}</p>}
       {areas.map(area => <button className="locator-area" key={area.label} onClick={() => {clear(); choose(area);}}>
         <MapPin size={16}/>{area.label}<ChevronRight size={16}/>
@@ -152,7 +159,7 @@ function Direction({ store, origin }) {
   </a>;
 }
 
-function Place({ store, origin, nearest }) {
+function Place({ store, origin, nearest, suggested }) {
   const [notice, setNotice] = useState("");
   async function copy() {
     try {
@@ -162,8 +169,8 @@ function Place({ store, origin, nearest }) {
   }
   return <article className="locator-place">
     <div aria-live="polite">
-      <div className="locator-label">{nearest ? "Gần nhất trong kết quả" : "Cửa hàng đang chọn"} <span>·</span> {distance(store.km)}</div>
-      <h3>{store.name}</h3>
+      <div className="locator-label">{suggested ? "Gợi ý cho bạn" : nearest ? "Gần nhất" : "Đang chọn"} <span>·</span> {distance(store.km)} đường thẳng</div>
+      <h3>{store.name}{store.street && " · "+store.street}</h3>
       <p>{address(store)}</p>
     </div>
     <div className="locator-actions">
@@ -175,45 +182,156 @@ function Place({ store, origin, nearest }) {
 }
 
 function Results({ provider, origin, compact, detailLink }) {
-  const [stores, setStores] = useState(null);
-  const [attempt, setAttempt] = useState(0);
-  const [selected, select] = useState(0);
-  useEffect(() => {
-    let active = true;
-    setStores(null);
-    select(0);
-    const timer = setTimeout(() => {
-      searchStores(provider, origin).then(data => { if (active) setStores(data); })
-        .catch(() => { if (active) setStores(false); });
-    }, 200);
-    return () => { active = false; clearTimeout(timer); };
-  }, [provider, origin, attempt]);
+  const [data, setData] = useState(null);
+  const [attempt,setAttempt] = useState(0);
+  const [mode,setMode] = useState("smart");
+  const [chosen,setChosen] = useState(null);
+  const [ratings,showRatings] = useState(false);
+  const [trip,setTrip] = useState(null);
+  const activeRoute=useRef(null);
+  const routeCache=useRef(new Map());
+  const feedback=useRef(null);
+  const choices=useRef(null);
+  const onReview=useCallback((id,reviews)=>{
+    setData(prev=>{
+      if (!prev || !prev.stores.some(s=>s.id===id)) return prev;
+      return {...prev,stores:prev.stores.map(s=>s.id===id ?
+        {...s,reviews,rating:reviews.rating,votes:reviews.total} : s)};
+    });
+  },[]);
+  useEffect(()=>{
+    const list=choices.current;
+    if (!list) return;
+    function sync() {
+      const button=list.querySelector('[aria-pressed="true"]');
+      if (!button) return;
+      const box=list.getBoundingClientRect(), item=button.getBoundingClientRect();
+      list.scrollBy({left:item.left-box.left,top:item.top-box.top,behavior:"instant"});
+    }
+    sync();
+    const observer=new ResizeObserver(sync);
+    observer.observe(list);
+    return ()=>observer.disconnect();
+  },[mode,chosen,data,ratings]);
+  const retry=()=>setAttempt(n=>n+1);
+  const select=useCallback(i=>{
+    activeRoute.current?.abort();
+    setTrip(null);
+    setChosen(i);
+  },[]);
+  useEffect(()=>{
+    const controller=new AbortController();
+    setData(null);
+    select(null);
+    const timer=setTimeout(async()=>{
+      const points=await searchStores(provider,origin).catch(()=>null);
+      if(controller.signal.aborted) return;
+      const signals=await apiClient.post("/warranty/signals",{
+        provider,stores:(points || []).map(({id,street,city})=>({id,street,city}))
+      },{signal:controller.signal,timeout:6000}).then(r=>r.data).catch(()=>null);
+      if(!controller.signal.aborted) setData({
+        stores:combineStores(origin,provider,points || [],signals),signals,failed:!points
+      });
+    },120);
+    return ()=>{clearTimeout(timer);controller.abort();activeRoute.current?.abort();};
+  },[provider,origin,attempt,select]);
 
-  const query = encodeURIComponent(provider + " gần " + (origin.gps ? coordinates(origin) : origin.label));
-  const fallback = <a className="locator-external" target="_blank" rel="noreferrer"
-    href={"https://www.google.com/maps/search/?api=1&query=" + query}>Tìm thêm trên Google Maps <ArrowUpRight size={16}/></a>;
-  if (stores === null) return <div className="locator-loading" role="status"><LocateFixed/>Đang tìm {provider} quanh bạn…</div>;
-  if (!stores.length) return <div className="locator-none">
+  const query=encodeURIComponent(provider+" gần "+(origin.gps ? coordinates(origin) : origin.label));
+  const fallback=<a className="locator-external" target="_blank" rel="noreferrer"
+    href={"https://www.google.com/maps/search/?api=1&query="+query}>Tìm thêm trên Google Maps <ArrowUpRight size={16}/></a>;
+  if(!data) return <div className="locator-loading" role="status"><LocateFixed/>Đang đối chiếu địa chỉ {provider}…</div>;
+  const {stores,signals}=data;
+  if(ratings) return <GoogleRatings provider={provider} origin={origin} onBack={()=>showRatings(false)}/>;
+  if(!stores.length) return <div className="locator-none">
     <Search size={30}/>
-    <h3>{stores === false ? "Chưa kết nối được với bản đồ" : "Chưa tìm thấy " + provider + " trong vòng 50 km"}</h3>
-    <p>{stores === false ? "Kiểm tra kết nối rồi thử tải lại." : "Kiểm tra lại tên đơn vị trên phiếu bảo hành hoặc đổi điểm xuất phát."}</p>
-    {stores === false && <button className="ops-outline" onClick={() => setAttempt(v => v+1)}>Thử lại</button>}
-    {fallback}
+    <h3>{data.failed?"Chưa kết nối được với bản đồ":"Chưa thấy "+provider+" trong bán kính 50 km"}</h3>
+    <p>Thử đổi điểm xuất phát hoặc kiểm tra lại tên đơn vị trên phiếu.</p>
+    <button className="ops-outline" onClick={retry}>Thử lại</button>
+    {compact ? fallback : <WarrantySignals provider={provider} result={signals} origin={origin} retry={retry} onRatings={()=>showRatings(true)}/>}
   </div>;
-  const current = stores[selected];
-  return <div className="locator-results">
-    {!compact && <Suspense fallback={<div className="locator-map"/>}>
-      <StoreMap origin={origin} stores={stores} selected={selected} select={select}/>
-    </Suspense>}
+  const order=storeOrder(stores,mode);
+  const selected=chosen ?? order[0];
+  const current=stores[selected];
+  const recommended=storeOrder(stores,"smart")[0];
+  const rated=stores.filter(s=>s.rating>0);
+  const community=stores.length>1 && stores.every(s=>s.feedback?.total>=5);
+  const different=selected!==0;
+  const explanation=stores.length===1 ? "Chỉ tìm thấy một địa chỉ phù hợp trong khu vực." :
+    different ? "Xa hơn điểm gần nhất "+distance(current.km-stores[0].km)+(current.rating && stores[0].rating ?
+      (current.rating>stores[0].rating ? ", điểm cao hơn "+(current.rating-stores[0].rating).toFixed(1)+" sao." :
+       current.rating===stores[0].rating ? ", cùng điểm Google Maps." : ", điểm thấp hơn "+(stores[0].rating-current.rating).toFixed(1)+" sao.") : ".") :
+    "Gần nhất trong "+stores.length+" địa chỉ, tiết kiệm "+distance(stores[1].km-current.km)+" so với điểm kế tiếp.";
+  async function preview(){
+    if(trip?.points){setTrip(null);return;}
+    if(routeCache.current.has(current.id)){setTrip(routeCache.current.get(current.id));return;}
+    const controller=new AbortController();
+    activeRoute.current=controller;
+    setTrip({busy:true});
+    try {
+      const route=await drivingRoute(origin,current,AbortSignal.any([controller.signal,AbortSignal.timeout(12000)]));
+      if(!controller.signal.aborted){routeCache.current.set(current.id,route);setTrip(route);}
+    } catch {
+      if(!controller.signal.aborted) setTrip({error:true});
+    }
+  }
+  if(compact) return <div className="locator-results">
     <Place key={current.id} store={current} origin={origin} nearest={!selected}/>
-    {!compact && stores.length > 1 && <div className="locator-list" aria-label="Cửa hàng theo khoảng cách">
-      {stores.map((store,i) => <button key={store.id} aria-pressed={i === selected} onClick={() => select(i)}>
-        <span>{i+1}</span><div><b>{store.name}</b><small>{address(store)}</small></div><strong>{distance(store.km)}</strong>
-      </button>)}
-    </div>}
-    <div className="locator-foot">
-      <p>Khoảng cách đường thẳng từ {origin.gps ? "vị trí GPS" : "điểm đại diện khu vực"}. Hãy xác nhận nơi này nhận bảo hành máy của bạn trước khi đi.</p>
-      {compact ? <Link to={detailLink} className="locator-external">Mở bản đồ <ArrowUpRight size={16}/></Link> : fallback}
+    <div className="locator-foot"><Link to={detailLink}>So sánh trên bản đồ <ArrowUpRight size={16}/></Link></div>
+  </div>;
+
+  return <div className="store-explore">
+    <div className="store-compare">
+      <aside className="store-options">
+        <div className="store-count"><h3>Chọn chi nhánh</h3><b>{stores.length} địa điểm</b></div>
+        <div className="store-modes" role="group" aria-label="Ưu tiên cửa hàng">
+          {[["smart","Gợi ý"],["near","Gần nhất"],["rating","Điểm cao"]].map(([key,label])=>
+            <button key={key} aria-pressed={mode===key} disabled={key==="rating"&&!rated.length}
+              onClick={()=>{setMode(key);select(null);}}>{label}</button>)}
+        </div>
+        <div className="store-choices" ref={choices}>
+          {order.map(i=>{
+            const s=stores[i];
+            return <button key={s.id} aria-pressed={i===selected} onClick={()=>select(i)}>
+              <span className="store-number">{i+1}</span>
+              <span className="store-description">
+                <strong>{s.street || s.address?.split(",")[0] || s.name}</strong>
+                <small>{s.street ? s.address?.split(",").slice(1,3).join(",").trim() || s.city : s.name}</small>
+                <span className="store-metrics">
+                  <b>{distance(s.km)}</b>
+                  {s.rating ? <span><Star size={13} fill="currentColor"/>{s.rating} <small>({s.votes?.toLocaleString("vi-VN")})</small></span> : <small>Chưa có điểm</small>}
+                  {i===recommended && <em>{community || rated.length ? "Đề xuất" : "Gần nhất"}</em>}
+                </span>
+              </span>
+              {i===selected && <CheckCircle2 size={17}/>}
+            </button>;
+          })}
+        </div>
+        <details className="store-method">
+          <summary>Cách chọn địa điểm</summary>
+          <p>{community ? "65% phản hồi riêng của chi nhánh, 35% khoảng cách." : rated.length ?
+            "55% điểm chung trên Google Maps có điều chỉnh theo số lượt, 45% khoảng cách. Điểm ít đánh giá được kéo về mốc 4/5, điểm thiếu dữ liệu dùng mốc này để so sánh." :
+            "Chưa có điểm để so sánh, ưu tiên địa chỉ gần nhất."} Khoảng cách tính theo đường thẳng. Mẫu 1–4 sao chỉ dùng để tìm vấn đề cần lưu ý.</p>
+        </details>
+      </aside>
+      <div className="locator-results">
+        <Suspense fallback={<div className="locator-map"/>}>
+          <StoreMap origin={origin} stores={stores} selected={selected} select={select} route={trip?.points}/>
+        </Suspense>
+        <div className="store-route">
+          <button onClick={preview} disabled={trip?.busy}><Route size={16}/>{trip?.busy?"Đang tìm đường…":trip?.points?"Ẩn tuyến đường":"Vẽ đường ô tô"}</button>
+          <small role="status">{trip?.points ? <><b>{distance(trip.km)} · khoảng {trip.minutes} phút</b> · <a href="https://project-osrm.org" target="_blank" rel="noreferrer">OSRM</a>, chưa tính kẹt xe</> :
+            trip?.error ? "Chưa lấy được tuyến. Dùng Chỉ đường để mở Google Maps." : "Khi bấm, hai điểm được gửi đến OSRM và có thể đến FOSSGIS nếu lỗi."}</small>
+        </div>
+        <Place key={current.id} store={current} origin={origin} nearest={!selected} suggested={selected===recommended}/>
+        <div className="store-reason">
+          <div><Sparkles size={16}/><p>{explanation} {current.reviews?.sample==="lowest_rating" && current.reviews.warranty>0 && "Có "+current.reviews.warranty+" bài nhắc tới bảo hành hoặc đổi trả trong mẫu điểm thấp."}</p></div>
+          <button onClick={()=>feedback.current?.scrollIntoView({block:"start",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"})}>Xem đánh giá <ChevronDown size={15}/></button>
+        </div>
+      </div>
+    </div>
+    <div className="store-caveat"><p>{data.failed && "Chỉ hiển thị các địa chỉ đã lưu. "}Liên hệ trước để xác nhận chi nhánh nhận bảo hành máy của bạn.</p>{fallback}</div>
+    <div ref={feedback} className="store-evidence">
+      <WarrantySignals provider={provider} store={current} result={signals} origin={origin} retry={retry} onReview={onReview} onRatings={()=>showRatings(true)}/>
     </div>
   </div>;
 }
@@ -224,13 +342,14 @@ function MapIntro({ record, compact }) {
     <div>
       {!compact && <div className="ops-kicker">Bản đồ bảo hành</div>}
       <h3>{!record ? "Chọn thiết bị để bắt đầu" : !record.warrantyProvider ? "Bổ sung đơn vị bảo hành" : "Tìm " + record.warrantyProvider + " gần bạn"}</h3>
-      <p>{!record ? "Thiết bị này chưa có trong hồ sơ của bạn." : !record.warrantyProvider ? "Điền tên đơn vị tiếp nhận trên phiếu bảo hành của máy." : "Chọn điểm xuất phát để xem tối đa 3 cửa hàng trùng tên trong bán kính 50 km."}</p>
+      <p>{!record ? "Thiết bị này chưa có trong hồ sơ của bạn." : !record.warrantyProvider ? "Điền tên đơn vị tiếp nhận trên phiếu bảo hành của máy." : "Chọn điểm xuất phát để so sánh khoảng cách, đánh giá và xem đường đi trong bán kính 50 km."}</p>
     </div>
   </div>;
 }
 
 function Device({ record, ordered, onChange, onUpdate }) {
-  const Icon = /điện thoại/i.test(record?.category) ? Smartphone : /âm thanh/i.test(record?.category) ? Headphones : Laptop;
+  const model=record?.category+" "+record?.productName;
+  const Icon = /điện thoại|iphone|smartphone/i.test(model) ? Smartphone : /âm thanh|airpods|tai nghe/i.test(model) ? Headphones : Laptop;
   return <div className="locator-device">
     <h3>Thiết bị cần bảo hành</h3>
     <div className="locator-select">
@@ -264,10 +383,10 @@ export function StoreFinder({ records, serial, onUpdate, compact = false }) {
   const detailLink = record ? "/stores?serial=" + encodeURIComponent(record.serialNumber) : "/stores";
   return <section className={"locator" + (compact ? " locator-mini" : "")}>
     {compact && <header><h2>Thiết bị sắp hết hạn ({records.length})</h2><Link to={detailLink}>Xem bản đồ <ArrowUpRight size={16}/></Link></header>}
-    <div className="locator-layout">
+    <div className={"locator-layout"+(provider && location.origin && !compact ? " is-exploring" : "")}>
       <div className="locator-panel">
         <Device record={record} ordered={ordered} onChange={setChoice} onUpdate={onUpdate}/>
-        <LocationPicker location={location}/>
+        <LocationPicker location={location}/>{record && <PrepareWarranty key={record._id} record={record}/>}
       </div>
       {provider && location.origin ?
         <Results key={provider + coordinates(location.origin)} provider={provider} origin={location.origin} compact={compact} detailLink={detailLink}/> :

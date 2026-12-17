@@ -1,3 +1,5 @@
+import { deviceFilter } from "../../utils/deviceSearch";
+import { ReceiptImport } from "../../components/WarrantyAssistant";
 import { RecordFilters } from "../../components/common/RecordFilters";
 import { StoreFinder } from "../../components/StoreFinder";
 import { ProviderField } from "../../components/common/ProviderField";
@@ -147,16 +149,7 @@ export const MyDevicesPage = () => {
   };
 
   const expiring = records.filter(r => r.computedStatus === "expiring");
-  const displayed = records.filter((r) => {
-    if (!q.trim()) return true;
-    const kw = q.trim().toLowerCase();
-    return (
-      (r.productName || "").toLowerCase().includes(kw) ||
-      (r.serialNumber || "").toLowerCase().includes(kw) ||
-      (r.warrantyProvider || "").toLowerCase().includes(kw) ||
-      (r.wbCode || "").toLowerCase().includes(kw)
-    );
-  });
+  const displayed = records.filter(deviceFilter(q));
 
   return (
     <div className="space-y-8">
@@ -386,7 +379,7 @@ export const MyDevicesPage = () => {
         title="Thêm thiết bị"
         subtitle="Điền thông tin trên giấy bảo hành để nhắc hạn và tìm cửa hàng."
       >
-        <form onSubmit={handleRegister} className="space-y-4">
+        <form onSubmit={handleRegister} className="space-y-4"><ReceiptImport onApply={fields => setForm(current => ({...current,...fields}))}/>
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
               Số Serial / IMEI trên thân máy *

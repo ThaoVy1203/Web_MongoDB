@@ -1,12 +1,13 @@
+import { DevicePicker, useSavedDevices } from "../../components/common/DevicePicker";
 import { NewsPreview } from "./NewsStories";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowLeft, ArrowRight, ArrowUpRight, BellRing, ChevronDown, CirclePlus,
-  MapPin, MessageCircle, Plus, ScanLine, Search, X,
+  MapPin, MessageCircle, Plus, ScanLine, X,
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
-import { recordsApi } from "../../api/client";
+
 import { useAuth } from "../../context/AuthContext";
 import { useDeviceInsights } from "../../hooks/useDeviceInsights";
 import { formatDateVN } from "../../utils/format";
@@ -76,7 +77,8 @@ function Assistant({ record }) {
 export function LandingPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [record, setRecord] = useState(null);
+  const saved = useSavedDevices();
+  const record = saved.devices?.[0];
   const [index, setIndex] = useState(0);
   const [panel, setPanel] = useState("");
   const dialog = useRef(null);
@@ -89,17 +91,11 @@ export function LandingPage() {
   };
 
   useEffect(() => {
+    if (panel === "lookup" && window.matchMedia("(pointer: coarse)").matches) return;
     if (panel) dialog.current.querySelector("input")?.focus();
   }, [panel]);
 
-  useEffect(() => {
-    let active = true;
-    setRecord(null);
-    if (user?.role === "customer") recordsApi.list({ status: "all", mine: "true" }).then(({ data }) => {
-      if (active) setRecord(data?.find(r => r.computedStatus === "expiring") || data?.[0]);
-    }).catch(() => {});
-    return () => { active = false; };
-  }, [user]);
+
 
   const target = record?.serialNumber ? "/lookup?q=" + encodeURIComponent(record.serialNumber) : "/lookup";
 
@@ -119,7 +115,7 @@ export function LandingPage() {
               <div className="ops-actions">
                 {scene.to ? <Link to={scene.to} className="ops-cta"><scene.icon size={19}/>{scene.action}</Link>
                   : <button onClick={() => open("assistant")} className="ops-cta"><scene.icon size={19}/>{scene.action}</button>}
-                <button className="ops-ghost" onClick={() => open("lookup")}><ScanLine size={19}/> Tra cứu nhanh</button>
+                <button className="ops-ghost" onClick={() => user ? open("lookup") : navigate("/lookup")}><ScanLine size={19}/> Tra cứu nhanh</button>
               </div>
             </div>
             <div className="ops-product" key={scene.image}
@@ -184,15 +180,7 @@ export function LandingPage() {
             <button aria-label="Đóng" onClick={() => dialog.current.close()}><X size={22}/></button>
           </div>
           {panel === "assistant" ? <Assistant record={record}/> : panel === "lookup" && <>
-            <p>Nhập serial, IMEI, số điện thoại hoặc mã bảo hành.</p>
-            <form className="ops-search" onSubmit={e => {
-              e.preventDefault();
-              const query = e.currentTarget.elements.query.value.trim();
-              if (query) navigate("/lookup?q=" + encodeURIComponent(query));
-            }}>
-              <input name="query" aria-label="Mã tra cứu" required pattern=".*\S.*" placeholder="Serial, IMEI hoặc mã bảo hành"/>
-              <button aria-label="Tra cứu"><Search size={20}/></button>
-            </form>
+            <DevicePicker {...saved} onPick={serial => navigate("/lookup?q=" + encodeURIComponent(serial))}/>
             <Link className="ops-text-link" to="/my-devices"><CirclePlus size={18}/> Xem sổ thiết bị</Link>
           </>}
         </div>

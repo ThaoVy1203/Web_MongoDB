@@ -23,7 +23,7 @@ export function RecordFilters({ status, setStatus, counts, query, setQuery }) {
       </select>
       <label>
         <Search size={16}/>
-        <input type="search" aria-label="Tìm hồ sơ" placeholder="Tìm hồ sơ" value={query} onChange={e => setQuery(e.target.value)} />
+        <input type="search" aria-label="Tìm hồ sơ" placeholder="Tìm tên máy…" value={query} onChange={e => setQuery(e.target.value)} />
       </label>
     </div>
   );

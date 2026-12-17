@@ -69,3 +69,56 @@ npm --prefix frontend run build
 ```
 
 Máy chủ không tự tạo dữ liệu mẫu. Đăng ký tài khoản để bắt đầu. Nếu bỏ trống khóa JWT, máy chủ tạo khóa tạm và người dùng cần đăng nhập lại sau mỗi lần khởi động.
+
+## Đọc chứng từ và chuẩn bị bảo hành
+
+Trong backend/.env, chọn ASSISTANT_PROVIDER=tokenharbor hoặc deepseek. Điền API key và model của nhà cung cấp. ASSISTANT_VISION_MODEL dành cho ảnh chứng từ và ảnh lỗi, ASSISTANT_TEXT_MODEL dành cho mô tả không có ảnh. Dùng model hỗ trợ Chat Completions. Khi gửi ảnh lỗi, model xử lý bản tóm tắt cũng được chọn từ ASSISTANT_VISION_MODEL.
+
+Ví dụ dùng trực tiếp DeepSeek:
+ASSISTANT_PROVIDER=deepseek
+DEEPSEEK_API_KEY=<điền riêng trong .env>
+DEEPSEEK_BASE_URL=https://api.deepseek.com/v1
+ASSISTANT_VISION_MODEL=deepseek-flash
+ASSISTANT_TEXT_MODEL=deepseek-flash
+
+TokenHarbor dùng TOKENHARBOR_API_KEY, TOKENHARBOR_BASE_URL=https://tokenharbor.ai/v1 và model deepseek-v4.1-flash:free cho hai biến ASSISTANT_VISION_MODEL, ASSISTANT_TEXT_MODEL. Điền key riêng trong backend/.env. DeepSeek trực tiếp dùng cấu hình bên trên.
+
+Khởi động lại backend sau khi điền cấu hình. Không đặt API key trong frontend.
+
+Form thêm hồ sơ có mục đọc ảnh JPEG, PNG hoặc WebP, tối đa 3 MB. Người dùng đồng ý gửi ảnh rồi kiểm tra thông tin trước khi áp dụng. Ảnh chỉ được xử lý trong yêu cầu, chưa lưu vào kho chứng từ.
+
+Trang Tìm cửa hàng có nút Chuẩn bị bảo hành. Điền mô tả, tối đa hai ảnh lỗi, nhờ AI đặt câu hỏi bổ sung, chỉnh bản nháp rồi sao chép hoặc in bằng trình duyệt để lưu PDF. Biểu mẫu vẫn in được khi chưa cấu hình AI. Bản chuẩn bị hiện được giữ trong bộ nhớ khi cửa sổ mở, cần xuất trước khi đóng.
+
+## Nguồn phản hồi bảo hành
+
+Chạy npm ci trong backend sau khi cập nhật. Khởi động API như bình thường. Bộ thu thập chạy sau 15 giây khi MongoDB đã kết nối. Để chạy riêng, đặt WARRANTY_CRAWL=off trong backend/.env và dùng npm --prefix backend run crawl:warranty theo lịch. Lệnh này chỉ quét các nguồn đến hạn. Cần có tiến trình chạy để cập nhật.
+
+- Mỗi 15 phút kiểm tra lịch MongoDB, mỗi nguồn thành công được đọc lại sau 6 giờ. Mặc định có 14 truy vấn RSS riêng cho VOZ và Facebook theo 7 chuỗi. Đặt WARRANTY_TINHTE=on nếu muốn thêm 3 chuyên mục Tinh tế. Liên kết Facebook hoặc VOZ do RSS tìm kiếm trả về có thể yêu cầu đăng nhập, thay đổi hoặc biến mất. Không đăng nhập hay tải nội dung từ các liên kết đó.
+- Từng nguồn có khóa 3 phút trong warrantyFeeds, thời hạn tải 12 giây, tối đa 1,5 MB và 500 mục. Các lượt tải cách nhau ít nhất 2 giây trong cùng tiến trình. Có ETag, Last-Modified, thử lại lỗi mạng tạm thời và tăng thời gian chờ sau lỗi. Kiểm tra failures, nextAt, lastSuccess, checked, matched, added. Lịch thành công kiểm tra lại sau 1 giờ nếu còn bài vượt hạn mức AI.
+- warrantySignals dùng khóa băm URL và dấu vân tay nội dung chuẩn hóa. Chỉ giữ liên kết, nguồn, nhãn và thông tin phục vụ ghép địa điểm trong 365 ngày từ lúc đăng. Bài sửa tại cùng URL không được phân tích lại tự động. Không lưu nguyên văn bài. Tìm kiếm RSS chỉ dùng tiêu đề để lọc bài và không chấm điểm.
+- WARRANTY_FEEDS=[] nhận mảng JSON từ cấu hình máy chủ. Ví dụ minh họa cho một nguồn RSS/Atom do đối tác cấp riêng cho chi nhánh là [{"url":"https://example.org/reviews.xml","provider":"FPT Shop","branch":"node123","ai":true}]. Thay bằng URL HTTPS tin cậy và mã OSM đã xác minh, không nhập đường dẫn người dùng gửi. Bỏ branch nếu nguồn chung. Bảy thương hiệu mặc định được định nghĩa tại warrantyFeed.js. Với bài chung, chỉ ghép khi có tên thương hiệu ngay trước số nhà, tên đường, dấu phẩy và thành phố khớp. Hiện nhận diện Hà Nội, TP.HCM, Hải Phòng, Cần Thơ và Đà Nẵng. Thiếu dữ kiện thì chỉ hiện ở cấp chuỗi.
+- Chỉ bật ai cho nguồn cho phép xử lý ngoài hệ thống. WARRANTY_FORUM_AI=off mặc định. Khi bật on, nội dung RSS Tinh tế phù hợp được chuyển đến ASSISTANT_PROVIDER với ASSISTANT_TEXT_MODEL, tối đa 8 bài mỗi nguồn mỗi lượt. Bộ lọc bỏ số điện thoại thông thường, email và URL nhưng không đảm bảo ẩn danh toàn bộ văn bản. Không gửi vị trí, hồ sơ hay giấy bảo hành của người dùng cho mô hình này.
+- POST /v1/warranty/signals chỉ đọc MongoDB, tối đa 3 địa điểm, 100 bài gần nhất mỗi nhóm và tối đa 6 liên kết mỗi kênh VOZ, Facebook và nguồn khác. Cần ít nhất 5 bài đã phân loại tại mỗi điểm để gợi ý. Điểm so sánh = 0.65 × (tích cực + trung lập / 2 + 3) / (tổng + 6) + 0.35 / (1 + km / 5). Khoảng cách là đường thẳng. Đây là chỉ báo tham khảo, không xác minh nơi tiếp nhận bảo hành.
+- GOOGLE_PLACES_API_KEY để trống mặc định. Nếu sử dụng, bật Places API (New) trong Google Cloud, giới hạn khóa phía server và đặt hạn ngạch trước khi dùng vì Text Search có trường rating có thể phát sinh phí. POST /v1/warranty/ratings chỉ được gọi khi khách hàng bấm xem sao, gửi tên đơn vị và vị trí làm tròn. Tối đa 3 lần mỗi tài khoản và 20 lần mỗi tiến trình mỗi phút. Danh sách Google Maps riêng, không lưu điểm trong MongoDB và không chuyển dữ liệu đó cho AI. Người xem cần đối chiếu địa chỉ.
+
+Kiểm thử tại thư mục gốc với node --test backend/test/*.test.js frontend/test/*.test.js.
+
+### Bản tổng hợp AI
+
+WARRANTY_BRIEFS=on bật tổng hợp nền khi chạy crawler. Chỉ số lượng bài, kênh, chủ đề, nhãn cảm xúc được gửi tới mô hình văn bản. Không gửi tiêu đề, URL, tên chuỗi, địa chỉ hay dữ liệu Google Maps. Các bản có cùng thống kê và cùng phạm vi có thể dùng chung kết quả. Cache warrantyBriefs hết hạn sau 7 ngày và bản cũ không hiển thị khi số liệu đổi. Có thể tắt riêng bằng WARRANTY_BRIEFS=off. Tính năng này độc lập với WARRANTY_FORUM_AI và không cần Google Places. Số bài ở cấp chuỗi không được dùng để chấm điểm từng chi nhánh.
+
+### Đánh giá theo địa chỉ qua SearchApi.io
+
+Điền SEARCHAPI_API_KEY trong backend/.env và khởi động lại backend. Trên trang Tìm cửa hàng, chọn điểm và bấm “Xem phản hồi 1–4 sao”. Khi thiếu key, web vẫn có liên kết tìm trên Google Maps.
+
+- Mở bản đồ hoặc chọn điểm chỉ đọc cache. POST /v1/warranty/branch-reviews yêu cầu đăng nhập khách hàng. Backend tìm địa điểm qua google_maps, kiểm tra tên đơn vị, số nhà, đường, thành phố và bán kính 120 m từ tọa độ cửa hàng. Thiếu địa chỉ hoặc có nhiều kết quả phù hợp thì dừng. Không gửi tọa độ của người dùng cho SearchApi.
+- Với duy nhất một địa điểm khớp, gọi google_maps_reviews bằng place_id, sort_by=lowest_rating, num=20. Mỗi lượt chỉ lấy một trang. Loại bài trùng, bài thiếu nội dung và bài 5 sao. Thống kê chủ đề trên toàn bộ mẫu, phân bố sao chỉ cho nhóm nhắc đến bảo hành hoặc đổi trả. Với địa chỉ đã đối chiếu, người dùng có thể đổi mẫu cũ sang mẫu 1–4 sao bằng một lượt gọi theo ID địa điểm đã lưu. Phân biệt điểm chung với phân bố số sao của các bài có từ khóa bảo hành hoặc đổi trả. Đây là mẫu nhỏ, không dùng để xếp hạng tự động. AI chỉ nhận số lượng theo chủ đề và nhóm sao. Không lưu văn bản nhận xét hoặc thông tin người viết.
+- MongoDB searchApiBranches lưu thống kê 7 ngày, kết quả không xác định được chi nhánh 6 giờ. searchApiUsage đếm các lần gọi ra ngoài theo mã băm của key, kể cả lỗi và timeout. SEARCHAPI_CREDIT_LIMIT=100 là trần tổng tích lũy, không tự đặt lại theo tháng. SEARCHAPI_HOURLY_LIMIT=20 áp dụng cho 60 phút gần nhất. Điều chỉnh các biến này theo số lượt thực tế còn lại trong tài khoản. Mức dùng bên ngoài ứng dụng không được đồng bộ.
+
+SEARCHAPI_DAILY_LIMIT=10 giới hạn tổng số lượt gọi SearchApi cho mọi người dùng chung key trong một ngày theo giờ Việt Nam. Hạn mức ngày đặt lại lúc 00:00, hạn mức tổng vẫn giữ nguyên. Mỗi chi nhánh mới thường dùng hai lượt. Đọc cache không tính lượt.
+
+### Bản đồ và so sánh chi nhánh
+
+Trang /stores kết hợp điểm Photon với các địa chỉ đã đối chiếu còn hạn trong MongoDB ở phạm vi 50 km. Số thứ tự từng ghim theo khoảng cách đường thẳng được giữ khi đổi cách sắp xếp. Khi chưa có đủ phản hồi bảo hành cho từng điểm, mục Gợi ý dùng trọng số 55% cho (điểm chung × số lượt + 4 × 50) / (số lượt + 50) / 5 và 45% cho 1 / (1 + km / 5). Nếu không có điểm, dùng mốc trung tính 4 để so sánh và hiển thị chưa có điểm. Không dùng số khiếu nại trong mẫu 1–4 sao để xếp hạng.
+
+Nút Vẽ đường ô tô gửi hai tọa độ làm tròn bốn chữ số thập phân đến router.project-osrm.org. Nếu máy chủ lỗi mạng hoặc trả 5xx, ứng dụng thử routing.openstreetmap.de của FOSSGIS. Thời gian ước tính không có giao thông trực tiếp. Tuyến được giữ trong bộ nhớ đến khi đổi điểm xuất phát, đơn vị hoặc rời trang. Các máy chủ công cộng phù hợp cho bản demo, cần chọn dịch vụ định tuyến có hạn mức phù hợp khi triển khai ở quy mô lớn.

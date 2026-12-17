@@ -5,7 +5,7 @@ import { Focus, Minus, Plus } from "lucide-react";
 
 const point = item => [item.lat, item.lng];
 
-export default function StoreMap({ origin, stores, selected, select }) {
+export default function StoreMap({ origin, stores, selected, select, route }) {
   const root = useRef(null);
   const view = useRef(null);
   const [offline, setOffline] = useState(false);
@@ -17,8 +17,8 @@ export default function StoreMap({ origin, stores, selected, select }) {
     });
     function fit() {
       map.invalidateSize();
-      map.fitBounds([point(origin), ...stores.map(point)], {
-        paddingTopLeft: [45,68], paddingBottomRight: [64,40], maxZoom: 16, animate: false
+      map.fitBounds(view.current?.line?.getBounds() || [point(origin), ...stores.map(point)], {
+        paddingTopLeft: [50,94], paddingBottomRight: [66,40], maxZoom: 17, animate: false
       });
     }
     fit();
@@ -35,10 +35,10 @@ export default function StoreMap({ origin, stores, selected, select }) {
     }).addTo(map);
     const pins = stores.map((s, i) => {
       const pin = L.marker(point(s), {
-        title: s.name, riseOnHover: true,
-        icon: L.divIcon({ className: "locator-pin", html: "<span>" + (i+1) + "</span>", iconSize:[36,36], iconAnchor:[18,18] })
+        title: s.address || s.name, riseOnHover: true,
+        icon: L.divIcon({ className: "locator-pin", html: "<span>" + (i+1) + "</span>", iconSize:[34,34], iconAnchor:[17,40] })
       }).addTo(map).on("click", () => select(i));
-      pin.getElement().setAttribute("aria-label", (i+1) + ". " + s.name);
+      pin.getElement().setAttribute("aria-label", (i+1) + ". " + s.name+" "+s.address);
       return pin;
     });
     const observer = new ResizeObserver(fit);
@@ -57,7 +57,21 @@ export default function StoreMap({ origin, stores, selected, select }) {
     if (pins[selected]) map.panInside(pins[selected].getLatLng(), {
       paddingTopLeft: [40,68], paddingBottomRight: [65,42], animate:false
     });
-  }, [selected, stores]);
+  }, [selected, stores, origin, select]);
+
+  useEffect(()=>{
+    const state=view.current;
+    if (!route) return;
+    const layers=L.layerGroup().addTo(state.map);
+    L.polyline(route,{color:"#fff",weight:9,opacity:.92}).addTo(layers);
+    state.line=L.polyline(route,{color:"#145fcb",weight:5,opacity:.96}).addTo(layers);
+    state.fit();
+    return ()=>{
+      if (!state.line) return;
+      state.line=null;
+      if (view.current===state) {layers.remove();state.fit();}
+    };
+  },[route,origin,stores,select]);
 
   return <div className="locator-map">
     <div ref={root} className="locator-canvas" role="region" aria-label="Bản đồ cửa hàng"/>

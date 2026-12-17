@@ -1,3 +1,5 @@
+import { assistantRouter } from "./assistantRouter.js";
+import { warrantyRouter } from "./warrantyRouter.js";
 import express from "express";
 import { StatusCodes } from "http-status-codes";
 import { IS_DB_CONNECTED } from "../../config/mongodb.js";
@@ -17,6 +19,8 @@ Router.get("/status", (_req, res) => {
 
 Router.post("/ai/device-insights", analyticsController.deviceInsights);
 
+Router.use("/assistant", assistantRouter);
+Router.use("/warranty", warrantyRouter);
 Router.use("/auth", authRouter);
 Router.use("/records", recordRouter);
 

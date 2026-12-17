@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { DevicePicker, useSavedDevices } from "../../components/common/DevicePicker";
+import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { QRCodeSVG } from "qrcode.react";
 import { motion } from "framer-motion";
@@ -32,7 +33,7 @@ export const LookupPage = () => {
   const toast = useToast();
 
   const [mode, setMode] = useState("single"); // single | batch
-  const [input, setInput] = useState(initialQ);
+  const saved = useSavedDevices(mode === "single" && !initialQ);
   const [device, setDevice] = useState(null);
   const [loading, setLoading] = useState(Boolean(initialQ));
   const [notFound, setNotFound] = useState(false);
@@ -45,14 +46,17 @@ export const LookupPage = () => {
   const [batchLoading, setBatchLoading] = useState(false);
   const [batchResults, setBatchResults] = useState([]);
 
+  const request = useRef(0);
   const runLookup = async (q) => {
     const trimmed = String(q || "").trim();
     if (!trimmed) return;
+    const id = ++request.current;
     setLoading(true);
     setNotFound(false);
     setErrorMsg("");
     try {
       const res = await recordsApi.lookup(trimmed);
+      if (id !== request.current) return;
       if (res.found && res.data) {
         setDevice(res.data);
       } else {
@@ -60,16 +64,16 @@ export const LookupPage = () => {
         setNotFound(true);
       }
     } catch (err) {
+      if (id !== request.current) return;
       setDevice(null);
       setErrorMsg(err.message || "Không thể kết nối máy chủ tra cứu.");
       toast.error(err.message || "Lỗi kết nối máy chủ tra cứu.");
     } finally {
-      setLoading(false);
+      if (id === request.current) setLoading(false);
     }
   };
 
   useEffect(() => {
-    setInput(initialQ);
     if (initialQ) runLookup(initialQ);
     else {
       setDevice(null);
@@ -77,18 +81,8 @@ export const LookupPage = () => {
       setErrorMsg("");
       setLoading(false);
     }
+    return () => { request.current++; };
   }, [initialQ]);
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    const trimmed = input.trim();
-    if (!trimmed) return;
-    if (trimmed === initialQ) {
-      runLookup(trimmed);
-    } else {
-      setSearchParams({ q: trimmed });
-    }
-  };
 
   const handleBatchSubmit = async (e) => {
     e.preventDefault();
@@ -114,68 +108,44 @@ export const LookupPage = () => {
   return (
     <div className="max-w-5xl mx-auto space-y-8">
       {/* Header & Mode Switch */}
-      <div className="ops-lookup">
+      <div className="bg-white border border-black/10 rounded-3xl p-5 sm:p-9">
         <div className="space-y-5">
         <div className="ops-kicker">Sổ bảo hành</div>
         <h1 className="font-display text-3xl sm:text-4xl font-semibold text-ink tracking-[-0.03em]">
           Tra cứu bảo hành
         </h1>
-        <p className="text-sm text-muted">
-          Nhập serial, IMEI, số điện thoại hoặc mã bảo hành để xem hồ sơ.
-        </p>
+
 
         {/* Single vs Batch Toggle */}
         <div className="inline-flex p-1 rounded-full bg-mist">
           <button
             type="button"
             onClick={() => setMode("single")}
-            className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 px-2 sm:px-4 py-2 rounded-full text-xs font-semibold transition-all cursor-pointer ${
               mode === "single" ? "bg-brand text-white shadow-2xs" : "text-muted hover:text-ink"
             }`}
           >
             <Search className="w-3.5 h-3.5" />
-            <span>Một thiết bị</span>
+            <span>Thiết bị của tôi</span>
           </button>
           <button
             type="button"
             onClick={() => setMode("batch")}
-            className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 px-2 sm:px-4 py-2 rounded-full text-xs font-semibold transition-all cursor-pointer ${
               mode === "batch" ? "bg-brand text-white shadow-2xs" : "text-muted hover:text-ink"
             }`}
           >
             <Layers className="w-3.5 h-3.5" />
-            <span>Nhiều thiết bị</span>
+            <span>Tra nhiều mã</span>
           </button>
         </div>
 
-        {mode === "single" && (
-          <>
-            <form onSubmit={handleSubmit} className="pt-2 flex flex-col sm:flex-row gap-2.5">
-              <div className="relative flex-1">
-                <Search className="w-4 h-4 text-muted absolute left-4 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  placeholder="Nhập mã hoặc số điện thoại"
-                  required
-                  className="w-full pl-11 pr-4 py-3.5 rounded-full bg-mist border border-transparent text-sm font-medium text-ink focus:bg-white focus:outline-none focus:border-brand transition-colors"
-                />
-              </div>
-              <button
-                type="submit"
-                className="editorial-pill-btn px-7 py-3.5 rounded-xl bg-brand hover:bg-brand-dark text-white text-xs font-semibold transition-colors cursor-pointer shrink-0"
-              >
-                Kiểm tra hồ sơ
-              </button>
-            </form>
-
-            <p className="text-sm text-muted">Chỉ tra cứu được thiết bị thuộc tài khoản của bạn.</p>
-
-          </>
-        )}
+        {mode === "single" && (initialQ ? (
+          <div><button type="button" className="ops-text-link" onClick={() => setSearchParams({})}>
+            <RefreshCw size={16}/> Chọn thiết bị khác
+          </button></div>
+        ) : <DevicePicker {...saved} onPick={q => setSearchParams({ q })}/>)}
         </div>
-        <div className="ops-lookup-art"><img src="/assets/headphones.webp" alt="" /></div>
       </div>
 
       {/* BATCH CHECK MODE */}
@@ -301,7 +271,7 @@ export const LookupPage = () => {
             Vui lòng kiểm tra lại ký tự Serial/IMEI hoặc kích hoạt giấy bảo hành mới trong mục Sổ Thiết Bị.
           </p>
           <Link
-            to="/my-devices"
+            to="/my-devices?add=1"
             className="editorial-pill-btn inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-brand text-white text-xs font-semibold"
           >
             Đăng ký thiết bị mới

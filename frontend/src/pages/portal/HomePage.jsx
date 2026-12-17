@@ -1,3 +1,5 @@
+import { deviceFilter } from "../../utils/deviceSearch";
+import { ReceiptImport } from "../../components/WarrantyAssistant";
 import { RecordFilters } from "../../components/common/RecordFilters";
 import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
@@ -106,18 +108,8 @@ export const HomePage = ({ storesOnly = false }) => {
     }
   };
 
-  const filteredRecords = records.filter((r) => {
-    const matchStatus = recordFilter === "all" || r.computedStatus === recordFilter;
-    const q = searchText.trim().toLowerCase();
-    const matchQ =
-      !q ||
-      r.productName?.toLowerCase().includes(q) ||
-      r.serialNumber?.toLowerCase().includes(q) ||
-      r.wbCode?.toLowerCase().includes(q) ||
-      r.customerName?.toLowerCase().includes(q) ||
-      r.warrantyProvider?.toLowerCase().includes(q);
-    return matchStatus && matchQ;
-  });
+  const filteredRecords = records.filter(deviceFilter(searchText)).filter(r =>
+    recordFilter === "all" || r.computedStatus === recordFilter);
 
   const expiring = records.filter(r => r.computedStatus === "expiring");
   const counts = { all: records.length };
@@ -300,7 +292,7 @@ export const HomePage = ({ storesOnly = false }) => {
         title="Thêm giấy bảo hành"
         subtitle="Nhập thông tin trên giấy để nhận cảnh báo trước 30 ngày."
       >
-        <form onSubmit={handleQuickCreate} className="space-y-4">
+        <form onSubmit={handleQuickCreate} className="space-y-4"><ReceiptImport onApply={fields => setNewForm(current => ({...current,...fields}))}/>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-medium text-muted mb-1.5">

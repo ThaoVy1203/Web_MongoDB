@@ -1,0 +1,24 @@
+.device-picker { container-type: inline-size; color: #191a1b; }
+.device-field { display:flex; align-items:center; gap:12px; padding:0 16px; border:1px solid #d6d7d5; border-radius:15px; background:white; color:#737578; }
+.device-field:focus-within { border-color:#ef6927; box-shadow:0 0 0 3px #ff712f20; }
+.device-picker .device-field input[type="search"] { width:100%; min-width:0; height:52px; padding:0; border:0; box-shadow:none; background:transparent; font-size:16px; outline:none; color:#191a1b; }
+.device-caption { display:flex; gap:6px; flex-wrap:wrap; justify-content:space-between; font-size:13px; font-weight:600; margin:22px 0 8px; }
+.device-caption span,.device-info small { color:#64676a; font-weight:400; }
+.device-choice { width:100%; display:grid; grid-template-columns:auto 1fr auto auto; align-items:center; gap:14px; padding:15px 10px; text-align:left; border-top:1px solid #eee; cursor:pointer; }
+.device-choice:hover,.device-choice:focus-visible { background:#fff7f1; }
+.device-icon { display:grid; place-items:center; background:#f1f2ef; width:44px; height:44px; border-radius:13px; }
+.device-info { display:grid; gap:4px; font-size:16px; overflow-wrap:anywhere; line-height:1.35; }
+.device-info small { font-size:13px; }
+.device-status { padding:5px 10px; font-size:12px; font-weight:600; border-radius:20px; }
+.device-empty,.device-more { text-align:center; padding:20px 0; font-size:14px; width:100%; }
+.device-more,.device-empty button { cursor:pointer; font-weight:600; text-decoration:underline; text-underline-offset:4px; margin-inline:4px; }
+.device-more { margin:0; }
+.ops-dialog:has(.device-picker) { width:min(580px,94vw); max-height:85dvh; overflow:auto; }
+@container (max-width: 480px) {
+  .device-choice { grid-template-columns:auto 1fr auto; gap:6px 10px; padding:13px 0; }
+  .device-icon,.device-choice > svg { grid-row:1 / 3; }
+  .device-choice > svg { grid-column:3; }
+  .device-status { grid-column:2; justify-self:start; padding:3px 8px; }
+  .device-field { padding:0 10px; gap:6px; }
+  .device-field input::placeholder { font-size:14px; }
+}

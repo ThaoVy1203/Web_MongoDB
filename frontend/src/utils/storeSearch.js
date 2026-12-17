@@ -1,5 +1,5 @@
 // Only a provider name and a rounded search origin go to Photon.
-export const providerNames = ["CellphoneS", "FPT Shop", "Thế Giới Di Động", "Điện Máy Xanh", "Điện Thoại Vui", "Hoàng Hà Mobile", "Phong Vũ"];
+export const providerNames = ["CellphoneS", "FPT Shop", "T&T Center", "Thế Giới Di Động", "Điện Máy Xanh", "Điện Thoại Vui", "Hoàng Hà Mobile", "Phong Vũ"];
 
 const normalize = (s) => String(s ?? "").toLowerCase().normalize("NFD")
   .replace(/\p{M}/gu, "").replace(/đ/g, "d").replace(/[^a-z0-9]/g, "");
@@ -67,7 +67,9 @@ export function rankStores(features, provider, origin) {
     const [lng, lat] = geometry.coordinates;
     const km = distanceKm(origin, { lat, lng });
     if (km > 50 || results.some(r => distanceKm(r, { lat, lng }) < 0.03)) continue;
-    results.push({ id: p.osm_type + p.osm_id, name: p.name, address: address(p), lat, lng, km });
+    const type = ({N:"node",W:"way",R:"relation"})[p.osm_type] || p.osm_type;
+    results.push({ id: type + p.osm_id, name: p.name, address: address(p), lat, lng, km,
+      street:p.housenumber && p.street ? p.housenumber + " " + p.street : "", city:p.city || p.state || "" });
   }
   return results.sort((a, b) => a.km - b.km).slice(0, 3);
 }

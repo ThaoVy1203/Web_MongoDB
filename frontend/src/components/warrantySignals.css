@@ -1,0 +1,28 @@
+.warranty-signals { margin: 0 clamp(12px,3vw,24px) 18px; padding:18px; border:1px solid #e7e7e2; border-radius:16px; background:#fafaf8; display:grid; gap:12px; font-size:14px; line-height:1.5; overflow-wrap:anywhere; }
+.locator-results > .warranty-signals:first-child { margin-top:20px; }
+.warranty-signals :is(h3,a,button),.signal-actions,.signal-counts { display:flex; gap:7px; align-items:center; flex-wrap:wrap; }
+.warranty-signals h3 { font-size:17px; font-weight:650; letter-spacing:-.02em; }
+.warranty-signals h3 svg,.warranty-signals article svg:first-child { color:#cf5514; }
+.warranty-signals :is(p,small) { color:#626467; }
+.warranty-signals :is(a,button,summary) { cursor:pointer; font-weight:600; font-size:13px; }
+.warranty-signals :is(a,button,summary):hover { text-decoration:underline; }
+.warranty-signals :is(details,article) { padding-top:10px; border-top:1px solid #deded9; }
+.warranty-signals :is(details,article) a { margin-top:8px; }
+.signal-actions > *, .signal-counts span { border:1px solid #deded9; padding:8px 12px; border-radius:16px; background:white; font-size:13px; }
+.signal-counts span:first-child { color:#10634e; }
+.signal-counts span:last-child { color:#a13527; }
+.signal-pick { background:#fff2e6; padding:14px; border-radius:12px; }
+.signal-pick button { margin-top:8px; }
+
+.signal-groups { display:grid; gap:9px; text-align:left; }
+.signal-brief { padding:15px; border:1px solid #efd9c6; background:#fffaf4; display:grid; gap:10px; border-radius:14px; }
+.signal-brief strong { display:flex; gap:7px; align-items:center; }
+.signal-brief strong svg { color:#cd540c; flex-shrink:0; }
+.signal-brief .signal-counts span { color:#53351d; padding:4px 10px; }
+.signal-brief ol { padding-left:20px; list-style:decimal; }
+.signal-brief li { margin-top:7px; }
+.branch-review { display:grid; gap:9px; background:white; border:1px solid #e2e3df; border-radius:14px; padding:15px; }
+.branch-review > b { color:#925006; }
+.branch-review .branch-fetch { background:#191919; color:white; justify-content:center; padding:12px; border-radius:12px; }
+.branch-review .branch-fetch:disabled { opacity:.65; cursor:progress; }
+.locator-none .warranty-signals { text-align:left; width:100%; margin:16px 0 0; }

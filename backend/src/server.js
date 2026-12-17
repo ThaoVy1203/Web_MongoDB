@@ -1,4 +1,6 @@
 import express from "express";
+import mongoose from "mongoose";
+import { schedule } from "./services/warrantyCrawler.js";
 import cors from "cors";
 import { env } from "./config/env.js";
 import { CONNECT_DB } from "./config/mongodb.js";
@@ -17,7 +19,7 @@ const START_SERVER = () => {
       credentials: true,
     })
   );
-  app.use(express.json({ limit: "5mb" }));
+  app.use(express.json({ limit: "10mb" }));
 
   app.use("/v1", APIs_V1.Router);
 
@@ -30,7 +32,10 @@ const START_SERVER = () => {
 };
 
 CONNECT_DB()
-  .then(() => START_SERVER())
+  .then(() => {
+    START_SERVER();
+    schedule(mongoose.connection.db);
+  })
   .catch((error) => {
     console.error("❌ Failed to start server:", error.message);
     process.exit(1);
