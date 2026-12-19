@@ -53,7 +53,7 @@ export function WarrantySignals({provider,store,result,onRatings,origin,retry,on
   return <section className="signal-layout">
     <div className="warranty-signals">
       <h3><MessagesSquare size={19}/> Phản hồi tại chi nhánh</h3>
-      {store?.reviews ? <ReviewSummary key={store.id} data={store.reviews} verifiedId={store.verifiedId}/> :
+      {store?.reviews ? <ReviewSummary key={store.id} data={store.reviews} verifiedId={store.verifiedId} onRefresh={onReview} storeId={store.id}/> :
         store && result?.searchEnabled ? <BranchReviews key={store.id} store={store} provider={provider} onReview={onReview}/> :
         <p>Chưa có mẫu đánh giá riêng cho địa chỉ này.</p>}
       <Sources key={"sources-"+store?.id} data={branch} title="Nguồn tại chi nhánh"/>

@@ -1,10 +1,12 @@
+import { nearby, discover, brand } from "../../services/storeDirectory.js";
+import { compareBranches } from "../../services/compareBranches.js";
 import express from "express";
 import mongoose from "mongoose";
 import Joi from "joi";
 import { authMiddleware, authorize } from "../../middlewares/authMiddleware.js";
 import { insights, googleRatings } from "../../services/warrantyInsights.js";
 import { branchReviews, refreshVerified } from "../../services/branchReviews.js";
-import { normalize } from "../../services/warrantyFeed.js";
+
 
 export const warrantyRouter = express.Router();
 warrantyRouter.use(authMiddleware,authorize("customer"));
@@ -14,19 +16,36 @@ const place = Joi.object({
   street:Joi.string().max(200).allow("").default(""),
   city:Joi.string().max(120).allow("").default("")
 });
-const input = Joi.object({provider, stores:Joi.array().items(place).max(3).required()}).required();
+
 const search = Joi.object({provider,lat:Joi.number().min(8).max(24).required(),lng:Joi.number().min(102).max(110.5).required()}).required();
+
+const input = Joi.object({provider,origin:search.fork("provider",s=>s.forbidden()).optional(),
+  stores:Joi.array().items(place).max(50).required()}).required();
+const compare = search.keys({ids:Joi.array().items(Joi.string().hex().length(64)).min(2).max(6).unique().required()});
+const attempts=new Map();
+for(const [path,schema] of [["discover",search],["compare",compare]]) {
+  warrantyRouter.post("/"+path,async(req,res)=>{
+    const {value,error}=schema.validate(req.body);
+    if(error || !brand(value.provider))return res.status(400).json({message:"Thông tin so sánh không hợp lệ."});
+    const uid=String(req.user.userId), now=Date.now();
+    for(const [id,r] of attempts)if(r.until<=now)attempts.delete(id);
+    const bucket=attempts.get(uid)||{until:now+60000,count:0};
+    if(++bucket.count>6)return res.status(429).json({message:"Vui lòng chờ một phút rồi thử lại."});
+    attempts.set(uid,bucket);
+    const db=mongoose.connection.db;
+    if(path==="compare")return res.json(await compareBranches(db,value));
+    await discover(db,value.provider,value);
+    res.json({saved:await nearby(db,value.provider,value)});
+  });
+}
 
 warrantyRouter.post("/signals",async(req,res)=>{
   const {value,error} = input.validate(req.body);
   if (error) return res.status(400).json({message:"Địa chỉ không hợp lệ."});
   const db=mongoose.connection.db;
-  const chain={ttcenter:"T&T Center",fptshop:"FPT Shop"}[normalize(value.provider).replaceAll(" ","")];
   const [result,saved]=await Promise.all([
     insights(db,value.provider,value.stores),
-    typeof chain==="string" ? db.collection("searchApiBranches").find({
-      "verified.provider":chain,expiresAt:{$gt:new Date()},"result.matched":true
-    },{projection:{verified:1,result:1}}).limit(50).maxTimeMS(2000).toArray() : []
+    value.origin ? nearby(db,value.provider,value.origin) : []
   ]);
   res.json({...result,saved,placesEnabled:!!process.env.GOOGLE_PLACES_API_KEY,searchEnabled:!!process.env.SEARCHAPI_API_KEY?.trim()});
 });

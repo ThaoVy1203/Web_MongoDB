@@ -22,6 +22,11 @@ test("Nearby providers are ranked by distance after filtering and deduplication"
   assert.deepEqual(rankStores(features, "", origin), []);
 });
 
+test("nearby chain results keep branches after the third map marker", () => {
+  const data=Array.from({length:8},(_,i)=>point("Hoàng Hà Mobile",21.03+i*.001));
+  assert.equal(rankStores(data,"Hoang Ha Mobile",origin).length,8);
+});
+
 test("Vietnamese names allow accents and spaces but not partial brand names", () => {
   assert.equal(rankStores([point("Siêu thị Điện Máy Xanh", 21.03)], "dienmayxanh", origin).length, 1);
   assert.equal(rankStores([point("Pineapple", 21.03)], "Apple", origin).length, 0);

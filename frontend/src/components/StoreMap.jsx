@@ -15,9 +15,10 @@ export default function StoreMap({ origin, stores, selected, select, route }) {
       zoomControl: false, scrollWheelZoom: false, maxZoom: 19,
       fadeAnimation: false, zoomAnimation: false,
     });
-    function fit() {
+    function fit(all = false) {
       map.invalidateSize();
-      map.fitBounds(view.current?.line?.getBounds() || [point(origin), ...stores.map(point)], {
+      const visible = all ? stores : stores.slice(0,6);
+      map.fitBounds(view.current?.line?.getBounds() || [point(origin), ...visible.map(point)], {
         paddingTopLeft: [50,94], paddingBottomRight: [66,40], maxZoom: 17, animate: false
       });
     }
@@ -41,7 +42,7 @@ export default function StoreMap({ origin, stores, selected, select, route }) {
       pin.getElement().setAttribute("aria-label", (i+1) + ". " + s.name+" "+s.address);
       return pin;
     });
-    const observer = new ResizeObserver(fit);
+    const observer = new ResizeObserver(()=>fit());
     observer.observe(root.current);
     view.current = { map, pins, fit };
     return () => { observer.disconnect(); map.remove(); view.current = null; };
@@ -79,7 +80,7 @@ export default function StoreMap({ origin, stores, selected, select, route }) {
     <div className="locator-zoom">
       <button aria-label="Phóng to" onClick={() => view.current.map.zoomIn()}><Plus/></button>
       <button aria-label="Thu nhỏ" onClick={() => view.current.map.zoomOut()}><Minus/></button>
-      <button aria-label="Xem toàn khu vực" onClick={() => view.current.fit()}><Focus/></button>
+      <button aria-label="Xem toàn khu vực" onClick={() => view.current.fit(true)}><Focus/></button>
     </div>
     {offline && <p className="locator-error">Nền bản đồ chưa tải được. Bạn vẫn có thể mở Google Maps.</p>}
   </div>;

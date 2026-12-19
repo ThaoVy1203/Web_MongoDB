@@ -127,7 +127,7 @@ test("Live FPT Shop • Đà Nẵng", async (t) => {
     await find(".locator-pin");
     const first = ".store-choices button:first-child";
     const heading = async () => (await find(".locator-place h3")).getText();
-    for (const mode of ["Gần nhất", "Điểm cao", "Gợi ý"]) {
+    for (const mode of ["Gần nhất", "Điểm cao", "Cân bằng"]) {
       await click(btn(mode));
       await find(first + "[aria-pressed=true]");
       const address = await (await find(first + " strong")).getText();
@@ -139,7 +139,7 @@ test("Live FPT Shop • Đà Nẵng", async (t) => {
             String(Math.max(...rows.map((r) => r.result.rating))),
           ),
         );
-      if (mode === "Gợi ý") await find(first + " em");
+      if (mode === "Cân bằng") await find(first + " em");
     }
     await context.test("Road route from the selected area", async () => {
       await click(btn("Vẽ đường ô tô"));

@@ -1,0 +1,77 @@
+.discover-branches {margin-top:14px}
+.discover-branches button {color:#2040a5;background:#edf3ff;justify-content:center;width:100%}
+.branch-advice {margin-bottom:22px;border-radius:24px;overflow:hidden;background:linear-gradient(105deg,#ddecff,#f4f8ff 45%,#fff);color:#122855;box-shadow:inset 0 0 0 1px #cedef4;overflow-wrap:anywhere}
+.advice-stage {position:relative;display:grid;grid-template-columns:23% 1fr;align-items:center;gap:2%;padding:22px 3% 22px 1%;min-height:210px}
+.advice-stage:before {content:"";position:absolute;inset:0 63% 0 0;background:radial-gradient(#5c84cb55 1px,transparent 1px) 0 0/15px 15px;mask-image:linear-gradient(90deg,#000,transparent);pointer-events:none}
+.guide-bot {width:100%;max-width:270px;justify-self:center;position:relative}
+.advice-copy {min-width:0}
+.advice-head,.advice-head button,.discover-branches button,.guide-label,.advice-call {display:flex;align-items:center;gap:9px}
+.advice-head {justify-content:space-between;gap:18px}
+.guide-label {color:#2852b9;letter-spacing:.09em;text-transform:uppercase;font-size:12px;font-weight:700}
+.guide-label:before {content:"";width:7px;height:7px;background:#2374f5;border-radius:50%;box-shadow:0 0 0 4px #cfdfff}
+.branch-advice .advice-head h2 {font-size:clamp(24px,2.4vw,36px);letter-spacing:-.045em;font-weight:680;line-height:1.2;margin:9px 0 0;color:#132957}
+.advice-head p,.branch-advice [role=alert] {margin-top:10px;font-size:15px;line-height:1.55;color:#455b7a;max-width:56ch}
+.advice-head button,.discover-branches button {flex:none;justify-content:center;background:#244acf;border-radius:30px;padding:14px 20px;font-size:14px;color:#fff;font-weight:600;box-shadow:0 5px 12px #1f45aa20}
+.advice-head button:hover {background:#153595}
+.advice-head button:disabled {opacity:.68}
+.branch-advice [role=alert] {color:#9f311d}
+.advice-why {font-size:15px;font-weight:650;margin:20px 0 8px}
+.advice-reasons {list-style:none;padding:0;margin:0}
+.advice-reasons li {display:grid;grid-template-columns:20px minmax(190px,32%) 1fr;gap:9px;align-items:center;padding:8px 0;font-size:14px;line-height:1.5;color:#435774}
+.advice-reasons strong {font-weight:650;color:#132d60}
+.advice-reasons svg,.advice-call svg {color:#2852cf;flex:none}
+.advice-reasons li:nth-child(2) svg {color:#cb6507;fill:#ffdf91}
+.advice-call {align-items:baseline;border-top:1px solid #cbd9ed;padding-top:13px;margin-top:9px;font-size:14px;color:#435774;line-height:1.55}
+.advice-call svg {align-self:flex-start;margin-top:3px}
+.advice-call b {margin-right:6px;color:#142e5f}
+.advice-foot {padding:14px 3%;background:#ffffffa6;border-top:1px solid #d4e1f6}
+.advice-details summary {cursor:pointer;font-weight:600;color:#2448b9;font-size:14px}
+.advice-foot small,.discover-branches small {display:block;font-size:12px;color:#506582;margin-top:6px}
+.advice-stores {margin:12px 0}
+.advice-stores button {display:grid;grid-template-columns:1fr 1fr 1.5fr 1.4fr;align-items:center;gap:10px;text-align:left;width:100%;padding:13px 6px;border-top:1px solid #dbe5f4;font-size:13px}
+.advice-stores button[aria-pressed=true] b {color:#214ac5}
+.advice-stores button:hover {background:#e5efff}
+.discover-branches button {color:#2040a5;background:#edf3ff;border-radius:12px}
+.store-explore .store-modes.is-compact {display:flex;gap:3px;background:#e8edf6;padding:4px;border-radius:40px;width:fit-content;max-width:100%}
+.store-explore .store-modes.is-compact button {border:0;border-radius:32px;padding:10px 20px;background:transparent;color:#3f5375}
+.store-explore .store-modes.is-compact button span {color:inherit}
+.store-explore .store-modes.is-compact button[aria-pressed=true] {background:white;color:#244acf;box-shadow:0 2px 6px #0d26551a}
+@media(max-width:960px){
+  .advice-reasons li {grid-template-columns:20px 1fr;gap:1px 8px}
+  .advice-reasons span {grid-column:2;font-size:13px}
+  .advice-stores button {grid-template-columns:1fr 1fr}
+  .advice-head {align-items:flex-start;flex-direction:column}
+}
+@media(max-width:700px){
+  .advice-stage {display:block;padding:19px;min-height:0}
+  .advice-stage:before {inset:0 0 auto auto;width:130px;height:110px;mask-image:linear-gradient(270deg,#000,transparent)}
+  .guide-bot {position:absolute;width:100px;right:4px;top:12px}
+  .advice-head {gap:14px}
+  .advice-head>div {width:100%}
+  .guide-label,.branch-advice .advice-head h2 {padding-right:80px;font-size:11px}
+  .branch-advice .advice-head h2 {font-size:22px;min-height:52px}
+  .advice-head button {padding:11px 15px}
+  .advice-call b {display:block;margin-bottom:3px}
+  .advice-foot {padding:14px 19px}
+  .advice-stores button {grid-template-columns:1fr;gap:5px}
+  .store-explore .store-modes.is-compact {width:100%}
+  .store-explore .store-modes.is-compact button {flex:1;padding:10px 0}
+}
+@media(prefers-reduced-motion:no-preference){
+  .bot-float {animation:guideFloat 3.8s ease-in-out infinite}
+  .bot-eyes {transform-origin:137px 83px;animation:guideBlink 4s infinite}
+  .bot-head {transform-origin:128px 130px;animation:guideNod 5s ease-in-out infinite}
+  .bot-hand {transform-origin:172px 140px;animation:guideWave 3s ease-in-out infinite}
+  [data-state=busy] .bot-orbit {animation:guidePulse 1.1s ease-in-out infinite}
+  .bot-scan {animation:guideScan 1s ease-in-out infinite alternate}
+  [data-state=ready] .bot-pin,.advice-reasons li {animation:guideShow .48s ease-out both}
+  .advice-reasons li:nth-child(2){animation-delay:.09s}
+  .advice-reasons li:nth-child(3){animation-delay:.18s}
+}
+@keyframes guideFloat {50%{transform:translateY(-7px)}}
+@keyframes guideBlink {0%,46%,51%,100%{transform:scaleY(1)}49%{transform:scaleY(.06)}}
+@keyframes guideNod {50%{transform:rotate(-5deg)}}
+@keyframes guideWave {50%{transform:rotate(-9deg)}}
+@keyframes guidePulse {50%{opacity:.2;stroke-dashoffset:20}}
+@keyframes guideScan {to{transform:translateY(-28px)}}
+@keyframes guideShow {from{opacity:0;transform:translateY(12px)}}

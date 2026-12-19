@@ -47,7 +47,7 @@ export function BranchReviews({store,provider,onReview}) {
 
 const themes={parts:"Linh kiện",speed:"Thời gian chờ",staff:"Nhân viên",policy:"Chính sách và đổi trả",cost:"Chi phí",contact:"Khó liên hệ"};
 
-export function ReviewSummary({data:initial,verifiedId}) {
+export function ReviewSummary({data:initial,verifiedId,onRefresh,storeId}) {
   const [updated,setUpdated]=useState();
   const [error,setError]=useState("");
   const [busy,setBusy]=useState(false);
@@ -59,6 +59,7 @@ export function ReviewSummary({data:initial,verifiedId}) {
     try {
       const response=await apiClient.post("/warranty/verified-reviews",{id:verifiedId},{timeout:22000});
       setUpdated(response.data.data);
+      if(response.data.data) onRefresh?.(storeId,response.data.data);
     } catch(e) {setError(e.message);}
     finally {setBusy(false);}
   }
@@ -68,11 +69,12 @@ export function ReviewSummary({data:initial,verifiedId}) {
       try {
         const response=await apiClient.post("/warranty/verified-reviews",{id:verifiedId,cacheOnly:true});
         setUpdated(response.data.data);
+      if(response.data.data) onRefresh?.(storeId,response.data.data);
       } catch {setUpdated({...updated,pending:false});}
     },5000);
     return ()=>clearTimeout(timer);
-  },[updated,verifiedId]);
-  const [one,two,three,four,five]=data.stars;
+  },[updated,verifiedId,onRefresh,storeId]);
+  const [one,two,three,four,five]=data.stars || [];
   return <article className="branch-review">
     <strong>Google Maps · {data.name}</strong>
     <small>{data.address}</small>
@@ -91,9 +93,9 @@ export function ReviewSummary({data:initial,verifiedId}) {
       </div>
       <p>{data.warranty} bài nhắc đến bảo hành hoặc đổi trả. Một bài có thể nhắc nhiều chủ đề.</p>
     </> : <>
-      <p>Mẫu cũ · {data.warranty}/{data.count} đánh giá gần nhất nhắc đến bảo hành hoặc đổi trả.</p>
+      {data.sample!=="directory" && <p>Mẫu cũ · {data.warranty}/{data.count} đánh giá gần nhất nhắc đến bảo hành hoặc đổi trả.</p>}
       {verifiedId && <button className="branch-fetch" disabled={busy} onClick={refresh}>
-        {busy ? "Đang tải…" : "Cập nhật mẫu 1–4 sao · 1 lượt"}
+        {busy ? "Đang tải…" : "Xem phản hồi 1–4 sao · 1 lượt"}
       </button>}
       {error && <small role="alert">{error}</small>}
     </>}

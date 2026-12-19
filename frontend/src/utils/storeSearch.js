@@ -71,7 +71,7 @@ export function rankStores(features, provider, origin) {
     results.push({ id: type + p.osm_id, name: p.name, address: address(p), lat, lng, km,
       street:p.housenumber && p.street ? p.housenumber + " " + p.street : "", city:p.city || p.state || "" });
   }
-  return results.sort((a, b) => a.km - b.km).slice(0, 3);
+  return results.sort((a, b) => a.km - b.km).slice(0, 50);
 }
 
 export async function searchStores(provider, origin) {

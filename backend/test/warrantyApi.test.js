@@ -19,7 +19,8 @@ test("signals and ratings require a customer, reject arbitrary URLs and invalid 
   const post=(path,body,auth=true)=>fetch("http://127.0.0.1:"+server.address().port+path,{
     method:"POST",headers:{"Content-Type":"application/json",...(auth?{Authorization:"Bearer "+token}:{})},body:JSON.stringify(body)
   });
-  for(const path of ["/ratings","/signals","/branch-reviews"]) assert.equal((await post(path,{},false)).status,401);
+  for(const path of ["/ratings","/signals","/branch-reviews","/compare","/discover"]) assert.equal((await post(path,{},false)).status,401);
+  assert.equal((await post("/compare",{provider:"FPT Shop",lat:16,lng:108,ids:["x","x"]})).status,400);
   assert.equal((await post("/branch-reviews",{provider:"FPT Shop",id:"node1",lat:21,lng:105,place_id:"external"})).status,400);
   assert.equal((await post("/ratings",{provider:"FPT Shop",lat:0,lng:0})).status,400);
   const body = {provider:"Other provider",stores:[{id:"node325"}]};

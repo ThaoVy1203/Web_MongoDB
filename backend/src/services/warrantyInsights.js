@@ -19,13 +19,13 @@ export async function insights(db,provider,stores) {
   if (!brand) return {branches:[],general:summarize([])};
   const addresses = stores.map(s=>addressKey(s.street,s.city));
   const keys = stores.map((s,i)=>[s.id,...(addresses[i] && addresses.filter(k=>k===addresses[i]).length===1 ? [addresses[i]] : [])]);
-  const read = async branch => {
-    const rows = await db.collection("warrantySignals").find({
-      brand,branch:{$in:branch},published:{$gte:new Date(Date.now()-365*day)},label:{$ne:"skip"}
-    }, {projection:{url:1,label:1,topic:1,published:1,channel:1,subject:1}}).sort({published:-1}).limit(100).maxTimeMS(2000).toArray();
-    return summarize(rows);
-  };
-  const [general,...branches] = await Promise.all([read([""]), ...keys.map(read)]);
+  // One bounded query for all nearby branches, even in dense cities.
+  const rows = await db.collection("warrantySignals").find({
+    brand,branch:{$in:["",...keys.flat()]},published:{$gte:new Date(Date.now()-365*day)},label:{$ne:"skip"}
+  }, {projection:{branch:1,url:1,label:1,topic:1,published:1,channel:1,subject:1}})
+    .sort({published:-1}).limit(100*(keys.length+1)).maxTimeMS(2000).toArray();
+  const read = targets => summarize(rows.filter(row=>targets.includes(row.branch)).slice(0,100));
+  const general=read([""]), branches=keys.map(read);
   const all = [general,...branches];
   const ids = all.map((r,i)=>briefId(r.facts,i>0));
   if (process.env.WARRANTY_BRIEFS!=="off" && all.some(r=>r.facts.count)) {

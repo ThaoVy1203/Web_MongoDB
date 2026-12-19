@@ -62,7 +62,7 @@ export async function reserveCredit(db,key,now=Date.now()) {
   }
 }
 
-async function search(db,params) {
+export async function search(db,params) {
   const key=process.env.SEARCHAPI_API_KEY?.trim();
   if (!key) throw new ApiError(503,"Chưa cấu hình SearchApi.");
   await reserveCredit(db,key);
@@ -172,7 +172,7 @@ export async function branchReviews(db,input,call=params=>search(db,params)) {
     input.lat.toFixed(5),input.lng.toFixed(5)].join("|"));
   const now=new Date();
   const hit=await cache.findOne({_id,expiresAt:{$gt:now}});
-  if (hit?.result) return hit.result;
+  if (hit?.result) return hit.verified ? {...hit.result,verifiedId:_id} : hit.result;
   if (input.cacheOnly) return null;
   const lease=randomUUID();
   try {
@@ -183,7 +183,7 @@ export async function branchReviews(db,input,call=params=>search(db,params)) {
   }
   const result=await fetchBranch(input,call);
   result.pending=!!Object.keys(result.mentions || {}).length && process.env.WARRANTY_BRIEFS!=="off";
-  await cache.updateOne({_id,lease},{$set:{result,expiresAt:new Date(Date.now()+(result.matched ? 7*day : 6*3600000))},$unset:{lease:""}});
+  await cache.updateOne({_id,lease},{$set:{result,...(result.matched ? {verified:{provider:input.provider,street:input.street,city:input.city,lat:input.lat,lng:input.lng},brand:normalize(input.provider).replaceAll(" ","")} : {}),expiresAt:new Date(Date.now()+(result.matched ? 7*day : 6*3600000))},$unset:{lease:""}});
   startBrief(cache,_id,result);
-  return result;
+  return result.matched ? {...result,verifiedId:_id} : result;
 }

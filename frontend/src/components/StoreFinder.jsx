@@ -1,3 +1,4 @@
+import { BranchAdvice, DiscoverBranches } from "./BranchAdvice";
 import { PrepareWarranty } from "./WarrantyAssistant";
 import { WarrantySignals, GoogleRatings } from "./WarrantySignals";
 import { useCallback, lazy, Suspense, useEffect, useRef, useState } from "react";
@@ -196,7 +197,7 @@ function Results({ provider, origin, compact, detailLink }) {
     setData(prev=>{
       if (!prev || !prev.stores.some(s=>s.id===id)) return prev;
       return {...prev,stores:prev.stores.map(s=>s.id===id ?
-        {...s,reviews,rating:reviews.rating,votes:reviews.total} : s)};
+        {...s,verifiedId:reviews.verifiedId || s.verifiedId,reviews,rating:reviews.rating,votes:reviews.total} : s)};
     });
   },[]);
   useEffect(()=>{
@@ -227,7 +228,7 @@ function Results({ provider, origin, compact, detailLink }) {
       const points=await searchStores(provider,origin).catch(()=>null);
       if(controller.signal.aborted) return;
       const signals=await apiClient.post("/warranty/signals",{
-        provider,stores:(points || []).map(({id,street,city})=>({id,street,city}))
+        provider,origin:{lat:+origin.lat.toFixed(3),lng:+origin.lng.toFixed(3)},stores:(points || []).map(({id,street,city})=>({id,street,city}))
       },{signal:controller.signal,timeout:6000}).then(r=>r.data).catch(()=>null);
       if(!controller.signal.aborted) setData({
         stores:combineStores(origin,provider,points || [],signals),signals,failed:!points
@@ -242,19 +243,25 @@ function Results({ provider, origin, compact, detailLink }) {
   if(!data) return <div className="locator-loading" role="status"><LocateFixed/>Đang đối chiếu địa chỉ {provider}…</div>;
   const {stores,signals}=data;
   if(ratings) return <GoogleRatings provider={provider} origin={origin} onBack={()=>showRatings(false)}/>;
+  const discover=!compact && signals?.searchEnabled && <DiscoverBranches provider={provider} origin={origin} reload={retry}/>;
   if(!stores.length) return <div className="locator-none">
     <Search size={30}/>
     <h3>{data.failed?"Chưa kết nối được với bản đồ":"Chưa thấy "+provider+" trong bán kính 50 km"}</h3>
     <p>Thử đổi điểm xuất phát hoặc kiểm tra lại tên đơn vị trên phiếu.</p>
     <button className="ops-outline" onClick={retry}>Thử lại</button>
+    {discover}
     {compact ? fallback : <WarrantySignals provider={provider} result={signals} origin={origin} retry={retry} onRatings={()=>showRatings(true)}/>}
   </div>;
   const order=storeOrder(stores,mode);
+  function chooseAdvice(index,scroll) {
+    if(index<0)return;
+    select(index);
+    if(scroll)choices.current?.closest(".store-compare")?.scrollIntoView({block:"center",behavior:"smooth"});
+  }
   const selected=chosen ?? order[0];
   const current=stores[selected];
   const recommended=storeOrder(stores,"smart")[0];
   const rated=stores.filter(s=>s.rating>0);
-  const sameChoice = recommended === 0 && (!rated.length || storeOrder(stores,"rating")[0] === 0);
   const community=stores.length>1 && stores.every(s=>s.feedback?.total>=5);
   const different=selected!==0;
   const explanation=stores.length===1 ? "Chỉ tìm thấy một địa chỉ phù hợp trong khu vực." :
@@ -281,17 +288,13 @@ function Results({ provider, origin, compact, detailLink }) {
   </div>;
 
   return <div className="store-explore">
-    <div className={"store-modes"+(sameChoice ? " is-compact" : "")} role="group" aria-label="Ưu tiên cửa hàng">
-      {[["smart","Gợi ý",Sparkles],["near","Gần nhất",LocateFixed],["rating","Điểm cao",Star]].map(([key,label,Icon])=>{
+    <BranchAdvice stores={stores} provider={provider} origin={origin} onPick={chooseAdvice} onReview={onReview} enabled={signals?.searchEnabled}/>
+    <div className="store-modes is-compact" role="group" aria-label="Ưu tiên cửa hàng">
+      {[["smart","Cân bằng",Sparkles],["near","Gần nhất",LocateFixed],["rating","Điểm cao",Star]].map(([key,label,Icon])=>{
         const blocked = key==="rating" && !rated.length;
-        const best = stores[storeOrder(stores,key)[0]];
         return <button key={key} aria-label={label} aria-pressed={mode===key} disabled={blocked}
           onClick={()=>{setMode(key);select(null);}}>
           <span><Icon size={16}/>{label}</span>
-          {!sameChoice && <>
-            <strong>{blocked ? "Chưa có đánh giá" : best.street || best.address?.split(",")[0] || best.name}</strong>
-            {!blocked && <small>{distance(best.km)} · {best.rating ? best.rating+" ★ ("+(best.votes ?? 0)+")" : "Chưa có điểm"}</small>}
-          </>}
         </button>;
       })}
     </div>
@@ -309,18 +312,19 @@ function Results({ provider, origin, compact, detailLink }) {
                 <span className="store-metrics">
                   <b>{distance(s.km)}</b>
                   {s.rating ? <span><Star size={13} fill="currentColor"/>{s.rating} <small>({s.votes?.toLocaleString("vi-VN")})</small></span> : <small>Chưa có điểm</small>}
-                  {i===recommended && <em>{community || rated.length ? "Đề xuất" : "Gần nhất"}</em>}
+                  {i===recommended && <em>{community || rated.length ? "Cân bằng" : "Gần nhất"}</em>}
                 </span>
               </span>
               {i===selected && <CheckCircle2 size={17}/>}
             </button>;
           })}
         </div>
+        {discover}
         <details className="store-method">
           <summary>Cách chọn địa điểm</summary>
           <p>{community ? "65% phản hồi riêng của chi nhánh, 35% khoảng cách." : rated.length ?
             "55% điểm chung trên Google Maps có điều chỉnh theo số lượt, 45% khoảng cách. Điểm ít đánh giá được kéo về mốc 4/5, điểm thiếu dữ liệu dùng mốc này để so sánh." :
-            "Chưa có điểm để so sánh, ưu tiên địa chỉ gần nhất."} Khoảng cách tính theo đường thẳng. Mẫu 1–4 sao chỉ dùng để tìm vấn đề cần lưu ý.</p>
+            "Chưa có điểm để so sánh, ưu tiên địa chỉ gần nhất."} Khoảng cách tính theo đường thẳng. Thứ tự này tính tự động. Bấm “Nhờ AI chọn” để so sánh thêm phản hồi.</p>
         </details>
       </aside>
       <div className="locator-results">
@@ -332,7 +336,7 @@ function Results({ provider, origin, compact, detailLink }) {
           <small role="status">{trip?.points ? <><b>{distance(trip.km)} · khoảng {trip.minutes} phút</b> · <a href="https://project-osrm.org" target="_blank" rel="noreferrer">OSRM</a>, chưa tính kẹt xe</> :
             trip?.error ? "Chưa lấy được tuyến. Dùng Chỉ đường để mở Google Maps." : "Khi bấm, hai điểm được gửi đến OSRM và có thể đến FOSSGIS nếu lỗi."}</small>
         </div>
-        <Place key={current.id} store={current} origin={origin} nearest={!selected} suggested={selected===recommended}/>
+        <Place key={current.id} store={current} origin={origin} nearest={!selected} suggested={false}/>
         <div className="store-reason">
           <div><Sparkles size={16}/><p>{!current.rating && !community && "Chưa có điểm đánh giá cho địa chỉ này. "}{explanation} {current.reviews?.sample==="lowest_rating" && current.reviews.warranty>0 && "Có "+current.reviews.warranty+" bài nhắc tới bảo hành hoặc đổi trả trong mẫu điểm thấp."}</p></div>
           <button onClick={()=>feedback.current?.scrollIntoView({block:"start",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"})}>Xem đánh giá <ChevronDown size={15}/></button>
